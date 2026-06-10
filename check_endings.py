@@ -6,7 +6,7 @@ print('Server file type:', r.stdout.strip())
 
 # Check local file
 import os
-f = r'C:\Users\王坤\.openclaw\workspace\yan\js\app.js'
+f = r'D:\yan\js\app.js'
 with open(f, 'rb') as fh:
     raw = fh.read()
 print('Local size:', len(raw))

@@ -4,7 +4,7 @@
 
 SERVER="root@47.102.158.179"
 REMOTE_PATH="/var/www/html/yan"
-LOCAL_PATH="/c/Users/王坤/.openclaw/workspace/yan"
+LOCAL_PATH="/d/yan"
 
 echo -e "\033[36m=== 「言」项目 - 上传修复后的文件到服务器 ===\033[0m"
 echo ""

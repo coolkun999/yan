@@ -5,7 +5,7 @@ const path = require('path');
 const SERVER = '47.102.158.179';
 const USER = 'root';
 const PASS = 'wangkun1982';
-const LOCAL_DIR = 'C:\\Users\\王坤\\.openclaw\\workspace\\yan';
+const LOCAL_DIR = 'D:\\yan';
 const REMOTE_DIR = '/var/www/yan';
 
 function sshExec(conn, cmd) {

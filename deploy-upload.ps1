@@ -3,7 +3,7 @@
 
 $SERVER = "root@47.102.158.179"
 $REMOTE = "/var/www/html/yan"
-$LOCAL = "C:\Users\王坤\.openclaw\workspace\yan"
+$LOCAL = "D:\yan"
 
 Write-Host ""
 Write-Host "=====================================" -ForegroundColor Cyan
