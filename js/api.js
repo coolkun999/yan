@@ -1,30 +1,24 @@
 /**
  * ===== 言 (Yan) API 客户端 =====
- * 对接 Django 后端（端口 8888，通过 Nginx 代理到 /api/）
+ * 对接 Express 后端（JWT 认证）
  */
 
 const API_BASE = window.location.origin + '/api/';
 
-// ===== CSRF Token 管理 =====
-let _csrfToken = null;
+// ===== JWT Token 管理 =====
+const TOKEN_KEY = 'yan_token';
 
-function getCookie(name) {
-  const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-  return match ? match[2] : null;
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
 }
 
-async function ensureCSRF() {
-  if (_csrfToken) return _csrfToken;
-  _csrfToken = getCookie('csrftoken');
-  if (_csrfToken) return _csrfToken;
-  try {
-    const resp = await fetch(API_BASE + 'users/csrf/', { credentials: 'include' });
-    const data = await resp.json();
-    _csrfToken = data.csrfToken || getCookie('csrftoken');
-  } catch (e) {
-    console.warn('[言] 获取 CSRF token 失败:', e);
-  }
-  return _csrfToken;
+function setToken(token) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
 }
 
 // ===== 通用请求 =====
@@ -34,32 +28,30 @@ async function apiRequest(path, options, retries) {
   const url = API_BASE + path;
   const method = (options.method || 'GET').toUpperCase();
 
-  // 非 GET 请求需要 CSRF
-  if (method !== 'GET') {
-    await ensureCSRF();
-  }
-
   var isFormData = options.body && options.body instanceof FormData;
 
   var headers = {
     ...options.headers,
   };
 
-  // FormData 不需要手动设置 Content-Type，浏览器会自动设置 multipart boundary
-  if (!isFormData) {
+  if (!isFormData && method !== 'GET') {
     headers['Content-Type'] = 'application/json';
   }
 
-  if (_csrfToken && method !== 'GET') {
-    headers['X-CSRFToken'] = _csrfToken;
+  // JWT Bearer token
+  var token = getToken();
+  if (token) {
+    headers['Authorization'] = 'Bearer ' + token;
   }
 
   for (var i = 0; i <= retries; i++) {
     try {
+      var controller = new AbortController();
+      var timeoutId = setTimeout(function() { controller.abort(); }, 30000);
       var fetchOptions = {
         method: method,
         headers: headers,
-        credentials: 'include',
+        signal: controller.signal,
       };
       if (options.body !== undefined) {
         fetchOptions.body = options.body;
@@ -67,14 +59,17 @@ async function apiRequest(path, options, retries) {
       if (options.signal) {
         fetchOptions.signal = options.signal;
       }
-      const res = await fetch(url, fetchOptions);
-      const data = await res.json();
+      var res = await fetch(url, fetchOptions);
+      clearTimeout(timeoutId);
+      var data = await res.json();
       if (!res.ok) {
-        // 返回错误数据（包含 Django 的 error 字段），不 throw
         return data;
       }
       return data;
     } catch (err) {
+      if (err.name === 'AbortError') {
+        throw new Error('请求超时，请检查网络后重试');
+      }
       if (i === retries) {
         if (err.message === 'Failed to fetch' || err.message.includes('NetworkError')) {
           throw new Error('网络连接失败，请检查网络');
@@ -88,10 +83,10 @@ async function apiRequest(path, options, retries) {
 
 // ===== Auth API =====
 const AuthAPI = {
-  async register(name, email, password) {
+  async register(username, email, password) {
     const data = await apiRequest('users/register/', {
       method: 'POST',
-      body: JSON.stringify({ username: name, email: email, password: password }),
+      body: JSON.stringify({ username: username, email: email, password: password }),
     });
     if (data.user_id) {
       return { user: data };
@@ -99,12 +94,12 @@ const AuthAPI = {
     return data;
   },
 
-  async login(email, password) {
+  async login(username, password) {
     const data = await apiRequest('users/login/', {
       method: 'POST',
-      body: JSON.stringify({ username: email, password: password }),
+      body: JSON.stringify({ username: username, password: password }),
     });
-    if (data.username) {
+    if (data.user_id) {
       return { user: data };
     }
     return data;
@@ -115,7 +110,8 @@ const AuthAPI = {
   },
 
   async logout() {
-    return await apiRequest('users/logout/', { method: 'POST' });
+    clearToken();
+    return { ok: true };
   },
 };
 
@@ -124,47 +120,39 @@ const PostsAPI = {
   async list(page, limit) {
     page = page || 0;
     limit = limit || 10;
-    var djangoPage = page + 1;
-    const data = await apiRequest('posts/?page=' + djangoPage + '&page_size=' + limit);
+    const data = await apiRequest('posts/?page=' + (page + 1) + '&limit=' + limit);
     var posts = (data.posts || []).map(formatPost);
     var total = data.total || posts.length;
-    var hasMore = data.has_more !== undefined ? data.has_more : (djangoPage * limit < total);
+    var hasMore = data.hasMore !== undefined ? data.hasMore : false;
     return { posts: posts, hasMore: hasMore, total: total };
   },
 
   async get(id) {
-    const data = await apiRequest('posts/' + id + '/');
+    const data = await apiRequest('posts/' + id);
     if (data.error) return { post: null, replies: [], error: data.error };
     return {
-      post: formatPost(data),
-      replies: (data.comments || []).map(formatComment),
+      post: formatPost(data.post),
+      replies: (data.replies || []).map(formatComment),
     };
   },
 
   async search(q) {
-    const data = await apiRequest('posts/search/?q=' + encodeURIComponent(q));
+    const data = await apiRequest('posts/search?q=' + encodeURIComponent(q));
     var posts = (data.posts || []).map(formatPost);
     return { posts: posts, total: data.total || posts.length };
   },
 
   async create(content, media, location) {
     var body;
-
     if (media && media.length > 0) {
-      // FormData 方式上传（支持图片/视频）
       body = new FormData();
       body.append('content', content);
       if (location) body.append('location', location);
-      for (var i = 0; i < media.length; i++) {
-        body.append('media', media[i]);
-      }
     } else {
-      // JSON 方式
       var payload = { content: content };
       if (location) payload.location = location;
       body = JSON.stringify(payload);
     }
-
     const data = await apiRequest('posts/', {
       method: 'POST',
       body: body,
@@ -174,21 +162,21 @@ const PostsAPI = {
   },
 
   async delete(id) {
-    return await apiRequest('posts/' + id + '/delete/', { method: 'DELETE' });
+    return await apiRequest('posts/' + id, { method: 'DELETE' });
   },
 
   async like(id) {
-    const data = await apiRequest('posts/' + id + '/like/', { method: 'POST' });
+    const data = await apiRequest('posts/' + id + '/like', { method: 'POST' });
     return data;
   },
 
   async likers(postId) {
-    const data = await apiRequest('posts/' + postId + '/likers/');
+    const data = await apiRequest('posts/' + postId + '/likers');
     return (data.users || []).map(formatUserData);
   },
 
   async reply(postId, content) {
-    const data = await apiRequest('posts/' + postId + '/comments/', {
+    const data = await apiRequest('posts/' + postId + '/reply', {
       method: 'POST',
       body: JSON.stringify({ content: content }),
     });
@@ -197,34 +185,30 @@ const PostsAPI = {
   },
 
   async deleteComment(commentId) {
-    return await apiRequest('posts/comments/' + commentId + '/delete/', { method: 'DELETE' });
+    return await apiRequest('posts/comments/' + commentId, { method: 'DELETE' });
   },
 
   async follow(handle) {
     var cleanHandle = handle.replace('@', '');
-    return await apiRequest('posts/by-name/' + cleanHandle + '/follow/', { method: 'POST' });
+    return await apiRequest('users/' + cleanHandle + '/follow', { method: 'POST' });
   },
 
-  // 从 composeMedia（含 base64 url）创建带图片的帖子
   async createWithMedia(content, composeMedia, location) {
     var formData = new FormData();
-    formData.append('content', content);
-    if(location) formData.append('location', location);
-
-    for(var i = 0; i < composeMedia.length; i++){
+    formData.append('content', content || '');
+    if (location) formData.append('location', location);
+    for (var i = 0; i < composeMedia.length; i++) {
       var m = composeMedia[i];
-      if(m.url && m.url.startsWith('data:')){
-        // base64 → Blob
+      if (m.url && m.url.startsWith('data:')) {
         var res = await fetch(m.url);
         var blob = await res.blob();
         var ext = m.url.match(/image\/(\w+)/);
         var filename = 'image.' + (ext ? ext[1] : 'png');
         formData.append('image', blob, filename);
-      } else if(m.file){
+      } else if (m.file) {
         formData.append('image', m.file);
       }
     }
-
     const data = await apiRequest('posts/', {
       method: 'POST',
       body: formData,
@@ -238,7 +222,7 @@ const PostsAPI = {
 const UsersAPI = {
   async get(handle) {
     var cleanHandle = handle.replace('@', '');
-    const data = await apiRequest('users/profile/by-name/' + cleanHandle + '/');
+    const data = await apiRequest('users/' + cleanHandle);
     if (data.error) return null;
     return formatUserData(data);
   },
@@ -246,23 +230,23 @@ const UsersAPI = {
   async posts(handle, page) {
     page = page || 0;
     var cleanHandle = handle.replace('@', '');
-    const data = await apiRequest('users/posts/by-name/' + cleanHandle + '/');
+    const data = await apiRequest('users/' + cleanHandle + '/posts?page=' + (page + 1));
     var posts = (data.posts || []).map(formatPost);
     return { posts: posts, hasMore: false };
   },
 
   async follow(handle) {
     var cleanHandle = handle.replace('@', '');
-    return await apiRequest('posts/by-name/' + cleanHandle + '/follow/', { method: 'POST' });
+    return await apiRequest('users/' + cleanHandle + '/follow', { method: 'POST' });
   },
 
   async search(keyword) {
-    const data = await apiRequest('posts/user-search/?q=' + encodeURIComponent(keyword));
-    return (data.users || []).map(formatUserData);
+    const data = await apiRequest('users/search/' + encodeURIComponent(keyword));
+    return (data || []).map(formatUserData);
   },
 
   async updateProfile(data) {
-    return await apiRequest('users/profile/update/', {
+    return await apiRequest('users/profile/update', {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -271,14 +255,14 @@ const UsersAPI = {
   async uploadAvatar(file) {
     var formData = new FormData();
     formData.append('avatar', file);
-    return await apiRequest('users/profile/avatar/', {
+    return await apiRequest('users/profile/avatar', {
       method: 'POST',
       body: formData,
     });
   },
 
   async changePassword(oldPassword, newPassword) {
-    return await apiRequest('users/profile/password/', {
+    return await apiRequest('users/profile/password', {
       method: 'POST',
       body: JSON.stringify({
         old_password: oldPassword,
@@ -288,29 +272,29 @@ const UsersAPI = {
   },
 
   async list() {
-    const data = await apiRequest('users/list/');
+    const data = await apiRequest('users/list');
     return (data.users || []).map(formatUserData);
   },
 
   async sendSMS(phone) {
-    return await apiRequest('users/sms/send/', {
+    return await apiRequest('users/sms/send', {
       method: 'POST',
       body: JSON.stringify({ phone: phone }),
     });
   },
 
   async following(id) {
-    const data = await apiRequest('users/following/' + id + '/');
+    const data = await apiRequest('users/' + id + '/following');
     return (data.users || []).map(formatUserData);
   },
 
   async followers(id) {
-    const data = await apiRequest('users/followers/' + id + '/');
+    const data = await apiRequest('users/' + id + '/followers');
     return (data.users || []).map(formatUserData);
   },
 
   async likes(id) {
-    const data = await apiRequest('users/likes/' + id + '/');
+    const data = await apiRequest('users/' + id + '/likes');
     var posts = (data.posts || []).map(formatPost);
     return { posts: posts, total: data.total || posts.length };
   },
@@ -324,7 +308,7 @@ const MessagesAPI = {
   },
 
   async create(username, content) {
-    const data = await apiRequest('messages/create/', {
+    const data = await apiRequest('messages/create', {
       method: 'POST',
       body: JSON.stringify({ username: username, content: content }),
     });
@@ -334,17 +318,15 @@ const MessagesAPI = {
 
   async getMessages(conversationId, beforeId, limit) {
     limit = limit || 30;
-    var url = 'messages/' + conversationId + '/?limit=' + limit;
-    if (beforeId) {
-      url += '&before_id=' + beforeId;
-    }
+    var url = 'messages/' + conversationId + '?limit=' + limit;
+    if (beforeId) url += '&before_id=' + beforeId;
     const data = await apiRequest(url);
     if (data.error) throw new Error(data.error);
     return data.messages || [];
   },
 
   async sendMessage(conversationId, content) {
-    const data = await apiRequest('messages/' + conversationId + '/', {
+    const data = await apiRequest('messages/' + conversationId, {
       method: 'POST',
       body: JSON.stringify({ content: content }),
     });
@@ -353,11 +335,11 @@ const MessagesAPI = {
   },
 
   async deleteConversation(conversationId) {
-    return await apiRequest('messages/' + conversationId + '/delete/', { method: 'DELETE' });
+    return await apiRequest('messages/' + conversationId, { method: 'DELETE' });
   },
 
   async unreadCount() {
-    const data = await apiRequest('messages/unread-count/');
+    const data = await apiRequest('messages/unread-count');
     return data.count || 0;
   },
 };
@@ -367,17 +349,17 @@ const BookmarksAPI = {
   async list(page, pageSize) {
     page = page || 1;
     pageSize = pageSize || 10;
-    const data = await apiRequest('bookmarks/?page=' + page + '&page_size=' + pageSize);
+    const data = await apiRequest('bookmarks?page=' + page + '&page_size=' + pageSize);
     var posts = (data.posts || []).map(formatPost);
     return {
       posts: posts,
-      hasMore: data.has_more !== undefined ? data.has_more : false,
+      hasMore: data.hasMore !== undefined ? data.hasMore : false,
       total: data.total || posts.length,
     };
   },
 
   async toggle(postId) {
-    const data = await apiRequest('bookmarks/' + postId + '/', { method: 'POST' });
+    const data = await apiRequest('bookmarks/' + postId, { method: 'POST' });
     return data;
   },
 };
@@ -390,11 +372,11 @@ const NotificationsAPI = {
   },
 
   async markRead() {
-    return await apiRequest('notifications/read/', { method: 'POST' });
+    return await apiRequest('notifications/read', { method: 'POST' });
   },
 
   async unreadCount() {
-    const data = await apiRequest('notifications/unread-count/');
+    const data = await apiRequest('notifications/unread-count');
     return data.count || 0;
   },
 };
@@ -402,13 +384,289 @@ const NotificationsAPI = {
 // ===== Reposts API =====
 const RepostsAPI = {
   async create(postId) {
-    const data = await apiRequest('reposts/' + postId + '/', { method: 'POST' });
+    const data = await apiRequest('reposts/' + postId, { method: 'POST' });
     if (data.error) throw new Error(data.error);
     return data;
   },
 
   async delete(postId) {
-    return await apiRequest('reposts/' + postId + '/delete/', { method: 'DELETE' });
+    return await apiRequest('reposts/' + postId, { method: 'DELETE' });
+  },
+};
+
+// ===== Communities API =====
+const CommunitiesAPI = {
+  async list(page, limit, filter) {
+    page = page || 0;
+    limit = limit || 20;
+    filter = filter || 'all';
+    const data = await apiRequest('communities?page=' + (page + 1) + '&limit=' + limit + '&filter=' + filter);
+    return {
+      communities: data.communities || [],
+      hasMore: data.hasMore || false,
+      total: data.total || 0
+    };
+  },
+
+  async get(id) {
+    const data = await apiRequest('communities/' + id);
+    if (data.error) return null;
+    return data;
+  },
+
+  async create(name, description) {
+    const data = await apiRequest('communities', {
+      method: 'POST',
+      body: JSON.stringify({ name: name, description: description }),
+    });
+    if (data.error) throw new Error(data.error);
+    return data;
+  },
+
+  async join(id) {
+    const data = await apiRequest('communities/' + id + '/join', { method: 'POST' });
+    return data;
+  },
+
+  async getPosts(id, page, limit) {
+    page = page || 0;
+    limit = limit || 10;
+    const data = await apiRequest('communities/' + id + '/posts?page=' + (page + 1) + '&limit=' + limit);
+    var posts = (data.posts || []).map(formatPost);
+    return { posts: posts, hasMore: data.hasMore || false, total: data.total || 0 };
+  },
+
+  async createPost(id, content) {
+    const data = await apiRequest('communities/' + id + '/posts', {
+      method: 'POST',
+      body: JSON.stringify({ content: content }),
+    });
+    if (data.error) throw new Error(data.error);
+    return formatPost(data);
+  },
+
+  async getMembers(id, page, limit) {
+    page = page || 0;
+    limit = limit || 20;
+    const data = await apiRequest('communities/' + id + '/members?page=' + (page + 1) + '&limit=' + limit);
+    return {
+      members: data.members || [],
+      hasMore: data.hasMore || false,
+      total: data.total || 0
+    };
+  },
+
+  async search(keyword) {
+    const data = await apiRequest('communities/search/' + encodeURIComponent(keyword));
+    return data.communities || [];
+  },
+};
+
+// ===== Spaces API =====
+const SpacesAPI = {
+  async list(page, limit, filter) {
+    page = page || 0;
+    limit = limit || 20;
+    filter = filter || 'all';
+    const data = await apiRequest('spaces?page=' + (page + 1) + '&limit=' + limit + '&filter=' + filter);
+    return {
+      spaces: data.spaces || [],
+      hasMore: data.hasMore || false,
+      total: data.total || 0
+    };
+  },
+
+  async get(id) {
+    const data = await apiRequest('spaces/' + id);
+    if (data.error) return null;
+    return data;
+  },
+
+  async create(title) {
+    const data = await apiRequest('spaces', {
+      method: 'POST',
+      body: JSON.stringify({ title: title }),
+    });
+    if (data.error) throw new Error(data.error);
+    return data;
+  },
+
+  async start(id) {
+    const data = await apiRequest('spaces/' + id + '/start', { method: 'POST' });
+    return data;
+  },
+
+  async end(id) {
+    const data = await apiRequest('spaces/' + id + '/end', { method: 'POST' });
+    return data;
+  },
+
+  async join(id) {
+    const data = await apiRequest('spaces/' + id + '/join', { method: 'POST' });
+    return data;
+  },
+
+  async leave(id) {
+    const data = await apiRequest('spaces/' + id + '/leave', { method: 'POST' });
+    return data;
+  },
+
+  async inviteSpeaker(spaceId, userId) {
+    const data = await apiRequest('spaces/' + spaceId + '/invite-speaker', {
+      method: 'POST',
+      body: JSON.stringify({ userId: userId }),
+    });
+    return data;
+  },
+
+  async getListeners(id, page, limit) {
+    page = page || 0;
+    limit = limit || 50;
+    const data = await apiRequest('spaces/' + id + '/listeners?page=' + (page + 1) + '&limit=' + limit);
+    return {
+      listeners: data.listeners || [],
+      hasMore: data.hasMore || false,
+      total: data.total || 0
+    };
+  },
+};
+
+// ===== Polls API =====
+const PollsAPI = {
+  async getByPost(postId) {
+    const data = await apiRequest('polls/post/' + postId);
+    return data.poll || null;
+  },
+
+  async create(postId, question, options, duration) {
+    const data = await apiRequest('polls', {
+      method: 'POST',
+      body: JSON.stringify({
+        postId: postId,
+        question: question,
+        options: options,
+        duration: duration || 24
+      }),
+    });
+    if (data.error) throw new Error(data.error);
+    return data.poll;
+  },
+
+  async vote(pollId, optionId) {
+    const data = await apiRequest('polls/' + pollId + '/vote', {
+      method: 'POST',
+      body: JSON.stringify({ optionId: optionId }),
+    });
+    if (data.error) throw new Error(data.error);
+    return data.poll;
+  },
+
+  async getResults(pollId) {
+    const data = await apiRequest('polls/' + pollId + '/results');
+    if (data.error) return null;
+    return data.poll;
+  },
+};
+
+// ===== Lists API =====
+const ListsAPI = {
+  async getMy() {
+    const data = await apiRequest('lists/my');
+    return data.lists || [];
+  },
+
+  async getFollowing() {
+    const data = await apiRequest('lists/following');
+    return data.lists || [];
+  },
+
+  async getDiscover(page, limit) {
+    page = page || 0;
+    limit = limit || 20;
+    const data = await apiRequest('lists/discover?page=' + (page + 1) + '&limit=' + limit);
+    return {
+      lists: data.lists || [],
+      hasMore: data.hasMore || false,
+      total: data.total || 0
+    };
+  },
+
+  async get(id) {
+    const data = await apiRequest('lists/' + id);
+    if (data.error) return null;
+    return data;
+  },
+
+  async create(name, description, isPublic) {
+    const data = await apiRequest('lists', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: name,
+        description: description,
+        isPublic: isPublic !== false
+      }),
+    });
+    if (data.error) throw new Error(data.error);
+    return data;
+  },
+
+  async update(id, name, description, isPublic) {
+    const data = await apiRequest('lists/' + id, {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: name,
+        description: description,
+        isPublic: isPublic
+      }),
+    });
+    if (data.error) throw new Error(data.error);
+    return data;
+  },
+
+  async delete(id) {
+    return await apiRequest('lists/' + id, { method: 'DELETE' });
+  },
+
+  async follow(id) {
+    const data = await apiRequest('lists/' + id + '/follow', { method: 'POST' });
+    return data;
+  },
+
+  async addMember(listId, userId) {
+    const data = await apiRequest('lists/' + listId + '/members', {
+      method: 'POST',
+      body: JSON.stringify({ userId: userId }),
+    });
+    if (data.error) throw new Error(data.error);
+    return data;
+  },
+
+  async removeMember(listId, userId) {
+    return await apiRequest('lists/' + listId + '/members/' + userId, { method: 'DELETE' });
+  },
+
+  async getMembers(listId, page, limit) {
+    page = page || 0;
+    limit = limit || 20;
+    const data = await apiRequest('lists/' + listId + '/members?page=' + (page + 1) + '&limit=' + limit);
+    return {
+      members: data.members || [],
+      hasMore: data.hasMore || false,
+      total: data.total || 0
+    };
+  },
+
+  async getPosts(listId, page, limit) {
+    page = page || 0;
+    limit = limit || 10;
+    const data = await apiRequest('lists/' + listId + '/posts?page=' + (page + 1) + '&limit=' + limit);
+    var posts = (data.posts || []).map(formatPost);
+    return { posts: posts, hasMore: data.hasMore || false, total: data.total || 0 };
+  },
+
+  async search(keyword) {
+    const data = await apiRequest('lists/search/' + encodeURIComponent(keyword));
+    return data.lists || [];
   },
 };
 
@@ -426,68 +684,70 @@ function formatPost(p) {
   else if (diff < 172800000) timeStr = '1天前';
   else timeStr = Math.floor(diff / 86400000) + '天前';
 
-  var avatarUrl = p.author_avatar
-    ? (p.author_avatar.startsWith('http') ? p.author_avatar : window.location.origin + p.author_avatar)
-    : null;
+  var authorName = p.author_name || p.name || '用户';
+  var authorHandle = p.author_handle ? '@' + p.author_handle : (p.author_name ? '@' + p.author_name : (p.handle || '@?'));
+  var avatarBg = p.avatar_bg || p.author_avatar_bg || 'linear-gradient(135deg,#667eea,#764ba2)';
 
   return {
     id: p.id,
-    author_id: p.author_id,
-    name: p.author_name,
-    handle: '@' + p.author_name,
-    verified: false,
+    author_id: p.author_id || p.user_id,
+    name: authorName,
+    handle: authorHandle,
+    verified: !!p.verified,
     time: timeStr,
     createdAt: created,
-    text: p.content,
-    avatar: (p.author_name || '用').slice(0, 1),
-    avatarBg: 'linear-gradient(135deg,#667eea,#764ba2)',
-    avatarUrl: avatarUrl,
-    likes: p.likes_count || 0,
-    retweets: p.reposts_count || 0,
-    replies: p.comments_count || 0,
-    views: '',
-    liked: p.is_liked || false,
-    retweeted: false,
-    bookmarked: false,
-    postType: p.post_type || 'text',
-    imageUrl: p.image || null,
-    videoUrl: p.video || null,
+    text: p.content || p.text || '',
+    avatar: authorName.slice(0, 1),
+    avatarBg: avatarBg,
+    avatarUrl: null,
+    likes: p.likes_count || p.likes || 0,
+    retweets: p.retweets_count || p.retweets || 0,
+    replies: p.replies_count || p.replies || 0,
+    views: p.views_count || p.views || '',
+    liked: p.liked || false,
+    retweeted: p.retweeted || false,
+    bookmarked: p.bookmarked || false,
+    media: p.image ? [{url: p.image.startsWith('http') ? p.image : window.location.origin + p.image}] : (p.media ? (typeof p.media === 'string' ? JSON.parse(p.media) : p.media) : []),
     location: p.location || null,
   };
 }
 
 function formatComment(c) {
+  if (!c) return {};
+  var authorName = c.author_name || c.name || '用户';
   return {
     id: c.id,
-    name: c.author_name,
-    handle: '@' + c.author_name,
-    avatar: (c.author_name || '用').slice(0, 1),
-    avatarBg: 'linear-gradient(135deg,#667eea,#764ba2)',
-    avatarUrl: c.author_avatar ? (c.author_avatar.startsWith('http') ? c.author_avatar : window.location.origin + c.author_avatar) : null,
-    text: c.content,
+    name: authorName,
+    handle: c.handle || '@' + authorName,
+    avatar: authorName.slice(0, 1),
+    avatarBg: c.avatar_bg || 'linear-gradient(135deg,#667eea,#764ba2)',
+    avatarUrl: null,
+    text: c.content || '',
     time: formatTime(new Date(c.created_at).getTime()),
     createdAt: new Date(c.created_at).getTime(),
-    likes: 0,
+    likes: c.likes_count || 0,
     liked: false,
   };
 }
 
 function formatUserData(u) {
+  if (!u) return {};
+  var name = u.name || u.username || '用户';
   return {
     id: u.id || u.user_id,
-    name: u.username,
-    handle: '@' + u.username,
-    avatar: (u.username || '用').slice(0, 1),
-    avatarBg: 'linear-gradient(135deg,#667eea,#764ba2)',
+    name: name,
+    handle: u.handle || '@' + name,
+    avatar: name.slice(0, 1),
+    avatarBg: u.avatar_bg || 'linear-gradient(135deg,#667eea,#764ba2)',
     avatarUrl: u.avatar ? (u.avatar.startsWith('http') ? u.avatar : window.location.origin + u.avatar) : null,
     bio: u.bio || '',
     location: u.location || '',
     website: u.website || '',
-    verified: false,
-    followers: u.followers_count || 0,
-    following: u.following_count || 0,
-    posts: u.posts_count || 0,
-    is_following: u.is_following || false,
+    verified: !!u.verified,
+    followers: u.followers || u.followers_count || 0,
+    following: u.following || u.following_count || 0,
+    posts: u.posts || u.posts_count || 0,
+    is_following: u.is_following || u.isFollowing || false,
     created_at: u.created_at || '',
   };
 }
@@ -504,13 +764,10 @@ function formatTime(ts) {
 // ===== 健康检查 =====
 async function checkAPI() {
   try {
-    var url = API_BASE + 'posts/?page=1&page_size=1';
-    console.log('[言] checkAPI fetching:', url);
+    var url = API_BASE + 'posts/?page=1&limit=1';
     const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
-    console.log('[言] checkAPI response:', res.status, res.ok);
     return res.ok;
   } catch(e) {
-    console.warn('[言] checkAPI failed:', e.message);
     return false;
   }
 }

@@ -23,11 +23,15 @@
 <meta name="twitter:image" content="https://www.kunshagj.com/yan/og-image.png">
 <!-- Favicon -->
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- Preload critical resources -->
-<link rel="preload" href="css/style.css" as="style">
-<link rel="preload" href="js/app.js" as="script">
-<link rel="stylesheet" href="css/style.css">
-<script src="js/api.js"></script>
+<link rel="preload" href="css/style.css?v=20260619" as="style">
+<link rel="preload" href="js/app.js?v=20260619" as="script">
+<link rel="stylesheet" href="css/style.css?v=20260619">
+<script src="js/api.js?v=20260620"></script>
 <!-- Leaflet 免费地图（OpenStreetMap 瓦片，无需 API Key）-->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -450,7 +454,7 @@
             <input type="email" id="authRegEmailInput" placeholder="请输入邮箱" style="width:100%;background:transparent;border:none;outline:none;color:var(--text);font-size:17px;font-family:inherit;padding:4px 0" oninput="validateRegInput()">
           </div>
           <div class="ail" style="margin-bottom:12px">
-            <label>密码 <span style="font-weight:400;color:var(--text2);font-size:12px">（至少8位）</span></label>
+            <label>密码 <span style="font-weight:400;color:var(--text2);font-size:12px">（至少6位）</span></label>
             <div style="display:flex;align-items:center">
               <input type="password" id="authRegPwInput" placeholder="请设置密码" style="flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:17px;font-family:inherit;padding:4px 0" oninput="validateRegInput()">
               <button onclick="togglePwVisibility('authRegPwInput',this)" style="background:transparent;border:none;color:var(--text2);cursor:pointer;padding:0 4px;font-size:13px">显示</button>
@@ -489,15 +493,15 @@
     <div class="modal-body" style="padding:32px">
       <div style="font-size:20px;font-weight:800;margin-bottom:8px">登录以继续</div>
       <div style="font-size:15px;color:var(--text2);margin-bottom:24px">登录后可以发帖、点赞、关注更多精彩内容</div>
-      <button class="abtn" onclick="openAuthModal()" style="margin-bottom:12px">登录</button>
+      <a href="login.html" class="abtn" style="margin-bottom:12px;display:block;text-decoration:none;color:#fff;text-align:center">登录 / 注册</a>
       <button class="modal-btn" onclick="closeLoginPrompt()" style="width:100%">暂不登录，继续浏览</button>
     </div>
   </div>
 </div>
 
-<script src="data/db.js?v=4" defer></script>
-<script src="js/auth.js?v=4" defer></script>
-<script src="js/app.js?v=4" defer></script>
+<script src="data/db.js?v=20260611" defer></script>
+<script src="js/auth.js?v=20260611" defer></script>
+<script src="js/app.js?v=20260619" defer></script>
   <input type="file" id="mediaFileInput" accept="image/*" multiple style="display:none" onchange="handleMediaPick(event)">
 
 <!-- 移动端底部导航栏 -->

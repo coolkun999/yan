@@ -2,14 +2,13 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { all, get, run } = require('../db');
+const { JWT_SECRET, TOKEN_EXPIRE } = require('../config');
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'yan-secret-key-change-in-production';
-const TOKEN_EXPIRE = '7d';
 
 // ===== 注册 =====
 router.post('/register', (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, handle } = req.body;
 
   if (!name || !email || !password) {
     return res.status(400).json({ error: '请填写所有必填项' });
@@ -24,12 +23,25 @@ router.post('/register', (req, res) => {
     return res.status(400).json({ error: '该邮箱已注册' });
   }
 
-  // 生成 handle
-  const handle = '@' + name.toLowerCase().replace(/\s+/g, '') + Math.floor(Math.random() * 1000);
+  // 生成或验证 handle
+  let userHandle;
+  if (handle && handle.trim()) {
+    // 用户提供了handle，验证格式
+    userHandle = handle.trim().startsWith('@') ? handle.trim() : '@' + handle.trim();
+    // 检查handle是否已存在
+    const existingHandle = get('SELECT id FROM users WHERE handle = ?', [userHandle]);
+    if (existingHandle) {
+      return res.status(400).json({ error: '该用户名已被使用' });
+    }
+  } else {
+    // 自动生成handle
+    userHandle = '@' + name.toLowerCase().replace(/\s+/g, '') + Math.floor(Math.random() * 1000);
+  }
+  
   const passwordHash = bcrypt.hashSync(password, 10);
 
   try {
-    run('INSERT INTO users (name, handle, email, password_hash) VALUES (?, ?, ?, ?)', [name, handle, email, passwordHash]);
+    run('INSERT INTO users (name, handle, email, password_hash) VALUES (?, ?, ?, ?)', [name, userHandle, email, passwordHash]);
     // 通过 email 查询刚插入的用户（sql.js 的 last_insert_rowid 有问题）
     const user = get('SELECT id, name, handle, email, bio, location, avatar_bg, verified, created_at FROM users WHERE email = ?', [email]);
     if (!user) {

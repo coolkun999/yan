@@ -50,6 +50,11 @@ function saveLocalUsers(users) {
   try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch(e) {}
 }
 
+// 兼容 app.js 中手机号登录流程调用
+function getUsers() {
+  return getLocalUsers();
+}
+
 // ===== 工具函数 =====
 
 function isValidEmail(email) {
@@ -90,27 +95,29 @@ function randomGradient() {
   return 'linear-gradient(135deg,' + pair[0] + ',' + pair[1] + ')';
 }
 
-// ===== Django 用户数据转本地格式 =====
+// ===== API 用户数据转本地格式 =====
 
 function djangoUserToSession(apiUser) {
+  var userName = apiUser.display_name || apiUser.name || apiUser.username || '用户';
+  var userHandle = apiUser.handle || ('@' + (apiUser.username || userName));
   return {
-    identifier: apiUser.email || apiUser.username,
+    identifier: apiUser.email || userName,
     type: 'email',
-    handle: '@' + (apiUser.username || 'user'),
-    name: apiUser.username || '用户',
+    handle: userHandle,
+    name: userName,
     bio: apiUser.bio || '',
     location: apiUser.location || '',
-    avatarBg: 'linear-gradient(135deg,#667eea,#764ba2)',
+    avatarBg: apiUser.avatar_bg || 'linear-gradient(135deg,#667eea,#764ba2)',
     avatarUrl: apiUser.avatar ? (apiUser.avatar.startsWith('http') ? apiUser.avatar : window.location.origin + apiUser.avatar) : null,
-    verified: false,
+    verified: apiUser.verified || false,
     role: 'user',
-    followers: apiUser.followers_count || 0,
-    following: apiUser.following_count || 0,
-    posts: apiUser.posts_count || 0,
+    followers: apiUser.followers_count || apiUser.followers || 0,
+    following: apiUser.following_count || apiUser.following || 0,
+    posts: apiUser.posts_count || apiUser.posts || 0,
     liked: 0,
     joinedDate: apiUser.created_at ? apiUser.created_at.slice(0, 10) : '',
     createdAt: Date.now(),
-    _djangoUserId: apiUser.user_id || apiUser.id,
+    _userId: apiUser.id || apiUser.user_id,
   };
 }
 
@@ -155,14 +162,22 @@ async function updateAPIStatus() {
 
 // ===== 注册 =====
 
-async function authRegister(identifier, password, type, displayName) {
+async function authRegister(identifier, password, type, displayName, handle) {
   var name = displayName || (type === 'email' ? identifier.split('@')[0] : '用户' + identifier.slice(-4));
+  var username = type === 'email' ? identifier.split('@')[0] : identifier;
+  username = username.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20);
+  if (username.length < 4) username = 'user_' + username;
 
   // 优先走后端 API
   var online = await isAPIAvailable();
   if (online && typeof AuthAPI !== 'undefined') {
     try {
-      var result = await AuthAPI.register(name, identifier, password);
+      var result = await AuthAPI.register(username, identifier, password, handle);
+      if (result.error && result.error.includes('已存在')) {
+        var suffix = Math.floor(Math.random() * 900) + 100;
+        username = username.slice(0, 15) + '_' + suffix;
+        result = await AuthAPI.register(username, identifier, password, handle);
+      }
       if (result.error) {
         return { ok: false, msg: result.error };
       }
@@ -328,6 +343,23 @@ async function authLogout() {
     try { await AuthAPI.logout(); } catch(e) {}
   }
   clearSession();
+}
+
+// ===== 验证短信验证码（本地 mock 校验） =====
+
+function verifyCode(phone, code) {
+  var cached = localStorage.getItem('yan_mock_sms_' + phone);
+  if (!cached) return false;
+  var data = JSON.parse(cached);
+  if (Date.now() > data.expiresAt) {
+    localStorage.removeItem('yan_mock_sms_' + phone);
+    return false;
+  }
+  if (data.code === code) {
+    localStorage.removeItem('yan_mock_sms_' + phone);
+    return true;
+  }
+  return false;
 }
 
 // ===== 发送短信验证码 =====

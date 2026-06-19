@@ -21,26 +21,28 @@
 - 响应式设计
 
 ### 后端
-- Node.js + Express
-- SQLite（sql.js，纯 JS 实现）
+- **当前生产部署：Django** (端口 8888)
+- 本地开发可选：Node.js + Express (server/)
+- SQLite 数据库
 - JWT 认证
 - bcrypt 密码加密
 
 ### 部署
 - Nginx 反向代理
-- PM2 进程管理
-- 阿里云服务器
+- 阿里云服务器 47.102.158.179
+- 前端路径：/var/www/html/yan/
+- 访问地址：https://www.kunshagj.com/yan/
 
 ## 快速开始
 
-### 本地开发
+### 本地开发（Node.js）
 
 ```bash
 # 安装后端依赖
 cd server
 npm install
 
-# 启动后端
+# 启动后端（端口 3000）
 node index.js
 
 # 前端直接用浏览器打开 index.html
@@ -50,8 +52,8 @@ node index.js
 ### 部署到服务器
 
 ```bash
-# 一键部署
-python deploy.py
+# 上传前端文件到服务器
+node upload-to-server.js
 ```
 
 ## 项目结构
@@ -65,9 +67,7 @@ yan/
 │   ├── api.js          # API 客户端
 │   ├── auth.js         # 认证系统
 │   └── app.js          # 主应用逻辑
-├── data/
-│   └── db.js           # 静态数据（前端用）
-├── server/
+├── server/             # Node.js 后端（本地开发用）
 │   ├── index.js        # Express 服务器
 │   ├── db.js           # SQLite 数据库
 │   ├── routes/
@@ -75,25 +75,19 @@ yan/
 │   │   ├── posts.js    # 帖子路由
 │   │   └── users.js    # 用户路由
 │   └── package.json
-├── deploy.py           # 部署脚本
+├── upload-to-server.js # 上传脚本
+├── yan-nginx.conf      # Nginx 配置（Django 后端）
 └── README.md
 ```
 
-## API 接口
+## 部署配置
 
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | /api/auth/register | 注册 |
-| POST | /api/auth/login | 登录 |
-| GET | /api/auth/me | 获取当前用户 |
-| GET | /api/posts | 帖子列表 |
-| POST | /api/posts | 发帖 |
-| DELETE | /api/posts/:id | 删帖 |
-| POST | /api/posts/:id/like | 点赞 |
-| POST | /api/posts/:id/reply | 回复 |
-| GET | /api/users/:handle | 用户主页 |
-| POST | /api/users/:handle/follow | 关注 |
-| GET | /api/users/search/:keyword | 搜索 |
+| 配置项 | 当前值 |
+|--------|--------|
+| 前端路径 | /var/www/html/yan/ |
+| API 端口 | 8888 (Django) |
+| Nginx 配置 | yan-nginx.conf |
+| 访问地址 | https://www.kunshagj.com/yan/ |
 
 ## 测试账号
 
@@ -102,11 +96,6 @@ yan/
 | wangkun2099@gmail.com | 123456 |
 | lin@example.com | 123456 |
 | tech@example.com | 123456 |
-
-## 访问地址
-
-- 前端: https://www.kunshagj.com/yan/
-- API: https://www.kunshagj.com/yan/api/health
 
 ## 更新日志
 

@@ -1,9 +1,43 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 const { all, get, run } = require('../db');
+const { JWT_SECRET } = require('../config');
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'yan-secret-key-change-in-production';
+
+// 配置multer存储
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const uploadDir = path.join(__dirname, '..', 'uploads');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, 'media-' + uniqueSuffix + ext);
+  }
+});
+
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB限制
+  },
+  fileFilter: function (req, file, cb) {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('只支持 JPG, PNG, GIF, WebP 格式的图片'), false);
+    }
+  }
+});
 
 // 可选认证
 function optionalAuth(req, res, next) {
@@ -48,7 +82,6 @@ router.get('/', optionalAuth, (req, res) => {
     LIMIT ? OFFSET ?
   `, [limit, offset]);
 
-  // 标记是否已点赞
   if (req.userId) {
     const likedPosts = all('SELECT post_id FROM likes WHERE user_id = ?', [req.userId]);
     const likedSet = new Set(likedPosts.map(l => l.post_id));
@@ -61,14 +94,59 @@ router.get('/', optionalAuth, (req, res) => {
   res.json({ posts, hasMore, total });
 });
 
+// ===== 搜索帖子 =====
+router.get('/search', optionalAuth, (req, res) => {
+  const q = req.query.q;
+  if (!q) return res.json({ posts: [], total: 0 });
+
+  const keyword = '%' + q + '%';
+  const posts = all(`
+    SELECT p.*, u.name, u.handle, u.avatar_bg, u.verified
+    FROM posts p
+    JOIN users u ON p.user_id = u.id
+    WHERE p.content LIKE ?
+    ORDER BY p.created_at DESC
+    LIMIT 50
+  `, [keyword]);
+
+  if (req.userId) {
+    const likedPosts = all('SELECT post_id FROM likes WHERE user_id = ?', [req.userId]);
+    const likedSet = new Set(likedPosts.map(l => l.post_id));
+    posts.forEach(p => { p.liked = likedSet.has(p.id); });
+  }
+
+  res.json({ posts, total: posts.length });
+});
+
+// ===== 搜索用户（通过 posts 路由） =====
+router.get('/user-search', (req, res) => {
+  const q = req.query.q;
+  if (!q) return res.json({ users: [] });
+
+  const keyword = '%' + q + '%';
+  const users = all('SELECT id, name, handle, bio, location, avatar_bg, verified FROM users WHERE name LIKE ? OR handle LIKE ? LIMIT 20', [keyword, keyword]);
+
+  const result = users.map(u => {
+    const followers = get('SELECT COUNT(*) as c FROM follows WHERE following_id = ?', [u.id])?.c || 0;
+    const following = get('SELECT COUNT(*) as c FROM follows WHERE follower_id = ?', [u.id])?.c || 0;
+    const posts = get('SELECT COUNT(*) as c FROM posts WHERE user_id = ?', [u.id])?.c || 0;
+    return { ...u, followers_count: followers, following_count: following, posts_count: posts };
+  });
+
+  res.json({ users: result });
+});
+
 // ===== 获取单个帖子 =====
 router.get('/:id', optionalAuth, (req, res) => {
+  const postId = parseInt(req.params.id);
+  if (isNaN(postId)) return res.status(400).json({ error: '无效的帖子 ID' });
+
   const post = get(`
     SELECT p.*, u.name, u.handle, u.avatar_bg, u.verified
     FROM posts p
     JOIN users u ON p.user_id = u.id
     WHERE p.id = ?
-  `, [parseInt(req.params.id)]);
+  `, [postId]);
 
   if (!post) {
     return res.status(404).json({ error: '帖子不存在' });
@@ -80,7 +158,7 @@ router.get('/:id', optionalAuth, (req, res) => {
     JOIN users u ON r.user_id = u.id
     WHERE r.post_id = ?
     ORDER BY r.created_at DESC
-  `, [parseInt(req.params.id)]);
+  `, [postId]);
 
   if (req.userId) {
     const likedPosts = all('SELECT post_id FROM likes WHERE user_id = ?', [req.userId]);
@@ -92,19 +170,37 @@ router.get('/:id', optionalAuth, (req, res) => {
 });
 
 // ===== 发帖 =====
-router.post('/', requireAuth, (req, res) => {
-  const { content, media } = req.body;
+router.post('/', requireAuth, upload.array('media', 9), (req, res) => {
+  const { content, location } = req.body;
+  let media = [];
+
+  // 处理上传的文件
+  if (req.files && req.files.length > 0) {
+    media = req.files.map(file => ({
+      url: '/uploads/' + file.filename,
+      type: file.mimetype,
+      name: file.filename
+    }));
+  } else if (req.body.media) {
+    // 如果是JSON格式的media数据
+    try {
+      media = typeof req.body.media === 'string' ? JSON.parse(req.body.media) : req.body.media;
+    } catch (e) {
+      media = [];
+    }
+  }
 
   if (!content || content.trim().length === 0) {
-    return res.status(400).json({ error: '帖子内容不能为空' });
+    if (!media || media.length === 0) {
+      return res.status(400).json({ error: '帖子内容不能为空' });
+    }
   }
   if (content.length > 2000) {
     return res.status(400).json({ error: '帖子内容不能超过 2000 字' });
   }
 
   try {
-    run('INSERT INTO posts (user_id, content, media) VALUES (?, ?, ?)', [req.userId, content.trim(), JSON.stringify(media || [])]);
-    // 查询刚插入的帖子
+    run('INSERT INTO posts (user_id, content, media, location) VALUES (?, ?, ?, ?)', [req.userId, content.trim(), JSON.stringify(media), location || '']);
     const post = get(`
       SELECT p.*, u.name, u.handle, u.avatar_bg, u.verified
       FROM posts p
@@ -132,6 +228,7 @@ router.delete('/:id', requireAuth, (req, res) => {
 
   run('DELETE FROM likes WHERE post_id = ?', [parseInt(req.params.id)]);
   run('DELETE FROM replies WHERE post_id = ?', [parseInt(req.params.id)]);
+  run('DELETE FROM bookmarks WHERE post_id = ?', [parseInt(req.params.id)]);
   run('DELETE FROM posts WHERE id = ?', [parseInt(req.params.id)]);
 
   res.json({ success: true });
@@ -159,6 +256,20 @@ router.post('/:id/like', requireAuth, (req, res) => {
   }
 });
 
+// ===== 获取点赞用户列表 =====
+router.get('/:id/likers', optionalAuth, (req, res) => {
+  const postId = parseInt(req.params.id);
+  const users = all(`
+    SELECT u.id, u.name, u.handle, u.bio, u.avatar_bg, u.verified
+    FROM likes l
+    JOIN users u ON l.user_id = u.id
+    WHERE l.post_id = ?
+    ORDER BY l.created_at DESC
+  `, [postId]);
+
+  res.json({ users });
+});
+
 // ===== 回复帖子 =====
 router.post('/:id/reply', requireAuth, (req, res) => {
   const { content } = req.body;
@@ -177,7 +288,6 @@ router.post('/:id/reply', requireAuth, (req, res) => {
     run('INSERT INTO replies (post_id, user_id, content) VALUES (?, ?, ?)', [postId, req.userId, content.trim()]);
     run('UPDATE posts SET replies_count = replies_count + 1 WHERE id = ?', [postId]);
 
-    // 查询刚插入的回复
     const reply = get(`
       SELECT r.*, u.name, u.handle, u.avatar_bg, u.verified
       FROM replies r

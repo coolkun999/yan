@@ -2,15 +2,18 @@ const { Client } = require('ssh2');
 const fs = require('fs');
 const path = require('path');
 
+// 当前部署：Django 后端 (8888) + 前端 /var/www/html/yan
 const HOST = '47.102.158.179';
 const USER = 'root';
-const PASS = 'wangkun1982';
+const PASS = 'wangkun1982W';
 const REMOTE_BASE = '/var/www/html/yan';
 
 const files = [
   ['index.html', 'index.html'],
-  ['robots.txt', 'robots.txt'],
   ['js/app.js', 'js/app.js'],
+  ['js/auth.js', 'js/auth.js'],
+  ['js/api.js', 'js/api.js'],
+  ['css/style.css', 'css/style.css'],
 ];
 
 const conn = new Client();

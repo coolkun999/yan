@@ -1,9 +1,10 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const { all, get, run } = require('../db');
+const { JWT_SECRET } = require('../config');
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'yan-secret-key-change-in-production';
 
 function optionalAuth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -110,8 +111,101 @@ router.post('/:handle/follow', requireAuth, (req, res) => {
 // ===== 搜索用户 =====
 router.get('/search/:keyword', (req, res) => {
   const keyword = '%' + req.params.keyword + '%';
-  const users = all('SELECT id, name, handle, bio, avatar_bg, verified FROM users WHERE name LIKE ? OR handle LIKE ? LIMIT 20', [keyword, keyword]);
-  res.json(users);
+  const users = all('SELECT id, name, handle, bio, location, avatar_bg, verified FROM users WHERE name LIKE ? OR handle LIKE ? LIMIT 20', [keyword, keyword]);
+  const result = users.map(u => {
+    const followers = get('SELECT COUNT(*) as c FROM follows WHERE following_id = ?', [u.id])?.c || 0;
+    const following = get('SELECT COUNT(*) as c FROM follows WHERE follower_id = ?', [u.id])?.c || 0;
+    const posts = get('SELECT COUNT(*) as c FROM posts WHERE user_id = ?', [u.id])?.c || 0;
+    return { ...u, followers_count: followers, following_count: following, posts_count: posts };
+  });
+  res.json(result);
+});
+
+// ===== 用户列表 =====
+router.get('/list', (req, res) => {
+  const users = all('SELECT id, name, handle, bio, location, avatar_bg, verified FROM users ORDER BY created_at DESC LIMIT 50');
+  const result = users.map(u => {
+    const followers = get('SELECT COUNT(*) as c FROM follows WHERE following_id = ?', [u.id])?.c || 0;
+    const following = get('SELECT COUNT(*) as c FROM follows WHERE follower_id = ?', [u.id])?.c || 0;
+    const posts = get('SELECT COUNT(*) as c FROM posts WHERE user_id = ?', [u.id])?.c || 0;
+    return { ...u, followers_count: followers, following_count: following, posts_count: posts };
+  });
+  res.json({ users: result });
+});
+
+// ===== 获取用户的关注列表 =====
+router.get('/:id/following', (req, res) => {
+  const userId = parseInt(req.params.id);
+  const users = all(`
+    SELECT u.id, u.name, u.handle, u.bio, u.avatar_bg, u.verified
+    FROM follows f
+    JOIN users u ON f.following_id = u.id
+    WHERE f.follower_id = ?
+    ORDER BY f.created_at DESC
+  `, [userId]);
+  res.json({ users });
+});
+
+// ===== 获取用户的粉丝列表 =====
+router.get('/:id/followers', (req, res) => {
+  const userId = parseInt(req.params.id);
+  const users = all(`
+    SELECT u.id, u.name, u.handle, u.bio, u.avatar_bg, u.verified
+    FROM follows f
+    JOIN users u ON f.follower_id = u.id
+    WHERE f.following_id = ?
+    ORDER BY f.created_at DESC
+  `, [userId]);
+  res.json({ users });
+});
+
+// ===== 获取用户点赞的帖子 =====
+router.get('/:id/likes', optionalAuth, (req, res) => {
+  const userId = parseInt(req.params.id);
+  const posts = all(`
+    SELECT p.*, u.name, u.handle, u.avatar_bg, u.verified
+    FROM likes l
+    JOIN posts p ON l.post_id = p.id
+    JOIN users u ON p.user_id = u.id
+    WHERE l.user_id = ?
+    ORDER BY l.created_at DESC
+    LIMIT 50
+  `, [userId]);
+
+  if (req.userId) {
+    const likedPosts = all('SELECT post_id FROM likes WHERE user_id = ?', [req.userId]);
+    const likedSet = new Set(likedPosts.map(l => l.post_id));
+    posts.forEach(p => { p.liked = likedSet.has(p.id); });
+  }
+
+  res.json({ posts, total: posts.length });
+});
+
+// ===== 更新用户资料 =====
+router.post('/profile/update', requireAuth, (req, res) => {
+  const { name, bio, location } = req.body;
+  if (name) run('UPDATE users SET name = ? WHERE id = ?', [name, req.userId]);
+  if (bio !== undefined) run('UPDATE users SET bio = ? WHERE id = ?', [bio, req.userId]);
+  if (location !== undefined) run('UPDATE users SET location = ? WHERE id = ?', [location, req.userId]);
+  res.json({ ok: true });
+});
+
+// ===== 修改密码 =====
+router.post('/profile/password', requireAuth, (req, res) => {
+  const { old_password, new_password } = req.body;
+  if (!old_password || !new_password) {
+    return res.status(400).json({ error: '请填写旧密码和新密码' });
+  }
+  const user = get('SELECT password_hash FROM users WHERE id = ?', [req.userId]);
+  if (!user || !bcrypt.compareSync(old_password, user.password_hash)) {
+    return res.status(400).json({ error: '旧密码错误' });
+  }
+  if (new_password.length < 6) {
+    return res.status(400).json({ error: '新密码至少6位' });
+  }
+  const hash = bcrypt.hashSync(new_password, 10);
+  run('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.userId]);
+  res.json({ ok: true });
 });
 
 module.exports = router;

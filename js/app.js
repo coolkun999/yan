@@ -6,6 +6,10 @@ window.addEventListener('unhandledrejection', function(e){
   console.error('[言] 未处理的 Promise 错误:', e.reason);
 });
 
+// ===== UTILITIES =====
+function debounce(fn,ms){var t;return function(){var a=arguments,c=this;clearTimeout(t);t=setTimeout(function(){fn.apply(c,a)},ms)}}
+function throttle(fn,ms){var last=0;return function(){var now=Date.now();if(now-last>=ms){last=now;fn.apply(this,arguments)}}}
+
 // ===== STATE =====
 const state = {
   currentPage: 'home',
@@ -34,6 +38,40 @@ const state = {
   listTab: 'joined',
   selectedLocation: null // 当前选中的发帖位置
 };
+
+var COMMUNITIES_DATA = [
+  {id:1,name:'AI爱好者社区',desc:'探讨人工智能最新发展，交流AI技术应用',members:'12.3万',avatar:'AI',avatarBg:'linear-gradient(135deg,#667eea,#764ba2)',joined:false,posts:'8.9k'},
+  {id:2,name:'前端开发者联盟',desc:'分享前端技术栈，React/Vue/Angular开发者聚集地',members:'8.7万',avatar:'前',avatarBg:'linear-gradient(135deg,#4facfe,#00f2fe)',joined:true,posts:'6.2k'},
+  {id:3,name:'创业投资圈',desc:'创业者和投资人交流平台，分享融资经验',members:'5.4万',avatar:'创',avatarBg:'linear-gradient(135deg,#f093fb,#f5576c)',joined:false,posts:'4.1k'},
+  {id:4,name:'摄影爱好者',desc:'用镜头记录生活，分享摄影技巧和作品',members:'9.2万',avatar:'摄',avatarBg:'linear-gradient(135deg,#43e97b,#38f9d7)',joined:true,posts:'7.8k'},
+  {id:5,name:'产品经理茶馆',desc:'产品经理的深夜食堂，聊聊需求和用户体验',members:'3.8万',avatar:'产',avatarBg:'linear-gradient(135deg,#fa709a,#fee140)',joined:false,posts:'2.9k'},
+  {id:6,name:'金融科技前沿',desc:'区块链、数字货币、金融科技最新资讯',members:'6.1万',avatar:'金',avatarBg:'linear-gradient(135deg,#a18cd1,#fbc2eb)',joined:false,posts:'3.5k'},
+  {id:7,name:'设计师工坊',desc:'UI/UX设计师交流社区，分享设计灵感和工具',members:'7.5万',avatar:'设',avatarBg:'linear-gradient(135deg,#ffecd2,#fcb69f)',joined:false,posts:'5.3k'},
+  {id:8,name:'程序员之家',desc:'程序员的避风港，代码之外的温暖社区',members:'15.6万',avatar:'程',avatarBg:'linear-gradient(135deg,#a1c4fd,#c2e9fb)',joined:true,posts:'12.1k'}
+];
+
+var GIF_DATA=[
+  {id:'applause',label:'👏 鼓掌',emoji:'👏',color:'#1a73e8',keywords:'鼓掌 掌声 clap applause'},
+  {id:'fire',label:'🔥 火焰',emoji:'🔥',color:'#e53935',keywords:'火焰 火 fire hot'},
+  {id:'heart',label:'❤️ 爱心',emoji:'❤️',color:'#c62828',keywords:'爱心 爱 heart love'},
+  {id:'laugh',label:'😂 笑哭',emoji:'😂',color:'#f9a825',keywords:'笑 大笑 哈哈 laugh lol'},
+  {id:'thumbsup',label:'👍 点赞',emoji:'👍',color:'#2e7d32',keywords:'点赞 赞 good thumbs up'},
+  {id:'celebrate',label:'🎉 庆祝',emoji:'🎉',color:'#6a1b9a',keywords:'庆祝 派对 celebrate party'},
+  {id:'cool',label:'😎 酷',emoji:'😎',color:'#0277bd',keywords:'酷 cool sunglasses'},
+  {id:'thinking',label:'🤔 思考',emoji:'🤔',color:'#4e342e',keywords:'思考 想 think hmm'},
+  {id:'wave',label:'👋 打招呼',emoji:'👋',color:'#00838f',keywords:'打招呼 嗨 wave hello hi'},
+  {id:'strong',label:'💪 强',emoji:'💪',color:'#bf360c',keywords:'强 力量 strong muscle'},
+  {id:'100',label:'💯 满分',emoji:'💯',color:'#e65100',keywords:'满分 100 perfect'},
+  {id:'rocket',label:'🚀 起飞',emoji:'🚀',color:'#1565c0',keywords:'起飞 火箭 rocket launch'},
+  {id:'dance',label:'💃 跳舞',emoji:'💃',color:'#ad1457',keywords:'跳舞 舞蹈 dance'},
+  {id:'sleep',label:'😴 睡觉',emoji:'😴',color:'#283593',keywords:'睡觉 困 sleep zzz'},
+  {id:'angry',label:'😡 生气',emoji:'😡',color:'#b71c1c',keywords:'生气 angry mad'},
+  {id:'ok',label:'👌 OK',emoji:'👌',color:'#33691e',keywords:'ok 好 okGood 可以'},
+  {id:'bye',label:'👋 再见',emoji:'👋',color:'#37474f',keywords:'再见 拜拜 bye goodbye'},
+  {id:'yes',label:'✅ 同意',emoji:'✅',color:'#1b5e20',keywords:'同意 是 yes agree'},
+  {id:'no',label:'❌ 不',emoji:'❌',color:'#b71c1c',keywords:'不 拒绝 no nope'},
+  {id:'wow',label:'😱 哇',emoji:'😱',color:'#7c4dff',keywords:'哇 wow 震惊 amazing'},
+];
 
 
 
@@ -509,11 +547,11 @@ function renderTweet(t, showReply=false){
       ${poll}
       ${quoteHtml}
       <div class="tactions">
-        <button class="ab" onclick="event.stopPropagation();openReplyModal(${t.id})">${rSvg()}<span class="ac">${f(t.replies)}</span></button>
-        <button class="ab rt${rtD}" onclick="event.stopPropagation();doRetweet(${t.id},this)">${vbSvg()}<span class="ac">${f(t.retweets)}</span></button>
-        <button class="ab like${likedD}" onclick="event.stopPropagation();doLike(${t.id},this)">${vSvg()}<span class="ac" id="lk-${t.id}" style="cursor:pointer" onclick="event.stopPropagation();openLikersModal(${t.id})">${f(t.likes)}</span></button>
-        <button class="ab" onclick="event.stopPropagation();openShareModal(${t.id})">${viewsSvg()}<span class="ac">${t.views}</span></button>
-        <button class="ab" onclick="event.stopPropagation();openMoreMenu(${t.id},event)"><svg viewBox="0 0 24 24" fill="var(--text2)"><path d="M4 4.5C4 3.12 5.119 2 6.5 2h11C18.881 2 20 3.12 20 4.5v18.44l-8-5.71-8 5.71V4.5z"/></svg></button>
+        <button class="ab" title="回复" onclick="event.stopPropagation();openReplyModal(${t.id})">${rSvg()}<span class="ac">${f(t.replies)}</span></button>
+        <button class="ab rt${rtD}" title="转帖" onclick="event.stopPropagation();doRetweet(${t.id},this)">${vbSvg()}<span class="ac">${f(t.retweets)}</span></button>
+        <button class="ab like${likedD}" title="点赞" onclick="event.stopPropagation();doLike(${t.id},this)">${vSvg()}<span class="ac" id="lk-${t.id}" style="cursor:pointer" onclick="event.stopPropagation();openLikersModal(${t.id})">${f(t.likes)}</span></button>
+        <button class="ab" title="分享" onclick="event.stopPropagation();openShareModal(${t.id})">${viewsSvg()}<span class="ac">${t.views}</span></button>
+        <button class="ab" title="收藏" onclick="event.stopPropagation();openMoreMenu(${t.id},event)"><svg viewBox="0 0 24 24" fill="var(--text2)"><path d="M4 4.5C4 3.12 5.119 2 6.5 2h11C18.881 2 20 3.12 20 4.5v18.44l-8-5.71-8 5.71V4.5z"/></svg></button>
       </div>
     </div>
   </div>`;
@@ -533,7 +571,8 @@ function formatTweetText(text){
   text = text.replace(/\[GIF:([^\]]+)\]/g, function(_, id){
     const gif = GIF_DATA.find(g=>g.id===id);
     if(gif){
-      gifHtml += `<div style="margin-top:8px"><img src="${gif.gif}" alt="${gif.label}" style="max-width:256px;border-radius:12px;display:block" loading="lazy"></div>`;
+      var emoji = gif.emoji || gif.label.split(' ')[0];
+      gifHtml += `<div style="margin-top:8px;font-size:64px;line-height:1">${emoji}</div>`;
     }
     return ''; // 从文本中移除标记
   });
@@ -553,24 +592,67 @@ function formatTweetText(text){
   return withMentions + gifHtml;
 }
 
+// ===== SKELETON LOADING =====
+function renderSkeleton(count){
+  var html='';
+  for(var i=0;i<(count||3);i++){
+    html+='<div class="skeleton-tweet"><div class="skeleton skeleton-avatar"></div><div class="skeleton-lines"><div class="skeleton skeleton-line w60"></div><div class="skeleton skeleton-line w40"></div><div class="skeleton skeleton-line w80"></div></div></div>';
+  }
+  return html;
+}
+
+// ===== LIGHTBOX =====
+var _lightboxImages=[];
+var _lightboxIndex=0;
+function openLightbox(imgs,startIndex){
+  _lightboxImages=imgs;
+  _lightboxIndex=startIndex||0;
+  renderLightbox();
+}
+function renderLightbox(){
+  var existing=document.getElementById('lightboxOverlay');
+  if(existing) existing.remove();
+  var img=_lightboxImages[_lightboxIndex];
+  var overlay=document.createElement('div');
+  overlay.id='lightboxOverlay';
+  overlay.className='lightbox-overlay';
+  overlay.onclick=function(e){if(e.target===overlay)closeLightbox()};
+  overlay.innerHTML='<button class="lightbox-close" onclick="closeLightbox()">&times;</button>'
+    +(_lightboxImages.length>1?'<button class="lightbox-nav prev" onclick="event.stopPropagation();navLightbox(-1)">&#8249;</button>':'')
+    +(_lightboxImages.length>1?'<button class="lightbox-nav next" onclick="event.stopPropagation();navLightbox(1)">&#8250;</button>':'')
+    +'<img src="'+img+'" onclick="event.stopPropagation()">';
+  document.body.appendChild(overlay);
+  overlay.focus();
+}
+function closeLightbox(){var o=document.getElementById('lightboxOverlay');if(o)o.remove()}
+function navLightbox(dir){
+  _lightboxIndex+=dir;
+  if(_lightboxIndex<0) _lightboxIndex=_lightboxImages.length-1;
+  if(_lightboxIndex>=_lightboxImages.length) _lightboxIndex=0;
+  renderLightbox();
+}
+
 // ===== MEDIA RENDER =====
 function renderMedia(t){
   if(!t.media || !t.media.length) return '';
   const imgs = t.media;
   const count = imgs.length;
-  const renderImg = (m, style) => {
-    if(m.url) return `<div style="${style}overflow:hidden;border-radius:0"><img src="${m.url}" style="width:100%;height:100%;object-fit:cover" alt="" loading="lazy"></div>`;
+  const urls = imgs.filter(m=>m.url).map(m=>m.url);
+  const onclick = urls.length>0?` onclick="openLightbox(${JSON.stringify(urls).replace(/"/g,'&quot;')},0)" style="cursor:pointer"`:'';
+  const renderImg = (m, style, idx) => {
+    var clickHandler = m.url ? ` onclick="event.stopPropagation();openLightbox(${JSON.stringify(urls).replace(/"/g,'&quot;')},${idx})" style="cursor:pointer"` : '';
+    if(m.url) return `<div style="${style}overflow:hidden;border-radius:0"${clickHandler}><img src="${m.url}" style="width:100%;height:100%;object-fit:cover" alt="" loading="lazy"></div>`;
     return `<div style="${style}">${m.icon||'📷'}</div>`;
   };
   if(count === 1){
-    if(imgs[0].url) return `<div class="tmedia"><div class="media-single" style="width:100%;border-radius:16px;overflow:hidden"><img src="${imgs[0].url}" style="width:100%;max-height:400px;object-fit:cover;display:block" alt="" loading="lazy"></div></div>`;
+    if(imgs[0].url) return `<div class="tmedia"${onclick}><div class="media-single" style="width:100%;border-radius:16px;overflow:hidden"><img src="${imgs[0].url}" style="width:100%;max-height:400px;object-fit:cover;display:block" alt="" loading="lazy"></div></div>`;
     return `<div class="tmedia"><div class="media-single" style="width:100%;height:280px;background:${imgs[0].bg};border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden">
       <div style="font-size:64px">${imgs[0].icon||'📷'}</div>
     </div></div>`;
   }
   if(count === 2){
     return `<div class="tmedia" style="display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:16px;overflow:hidden">
-      ${imgs.map(m=>renderImg(m, `height:200px;background:${m.bg||''};display:flex;align-items:center;justify-content:center;font-size:48px`)).join('')}
+      ${imgs.map((m,i)=>renderImg(m, `height:200px;background:${m.bg||''};display:flex;align-items:center;justify-content:center;font-size:48px`, i)).join('')}
     </div>`;
   }
   if(count === 3){
@@ -702,51 +784,51 @@ function renderHome(){
           <div class="tab ${!forYouActive?'active':''}" onclick="switchHomeTab('following')">正在关注</div>
         </div>
       </div>
-    </div>
-    ${isLoggedIn() ? `
-    <div class="compose">
-      <div class="av" style="background:${currentUser()&&currentUser().avatarBg||'linear-gradient(135deg,#667eea,#764ba2)'}">${currentUser()&&currentUser().name?currentUser().name.slice(0,1):'我'}</div>
-      <div class="ca">
-        <textarea class="cin" placeholder="有什么新鲜事？" id="homeCompose" oninput="updateComposeBtn();updateCharCount('homeCompose','homeCharCount')" maxlength="500"></textarea>
-        <div class="compose-media-preview" id="homeMediaPreview" style="display:none;margin-bottom:8px"></div>
-        <div class="ctb">
-          <div class="ctools">
-            <button class="tb" title="媒体" onclick="document.getElementById('mediaFileInput').click()"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5.5C3 4.12 4.12 3 5.5 3h13C19.88 3 21 4.12 21 5.5v13c0 1.38-1.12 2.5-2.5 2.5h-13C4.12 21 3 19.88 3 18.5v-13zM5.5 5c-.28 0-.5.22-.5.5v9.09l3.4-3.4a.5.5 0 0 1 .7 0l3.06 3.06 2.63-1.32a.5.5 0 0 1 .48.04l2.23 1.63V5.5c0-.28-.22-.5-.5-.5h-12zM9 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg></button>
-            <button class="tb" title="GIF" onclick="toggleGif('home')"><svg viewBox="0 0 24 24"><path d="M19 10.5V8.8h-4.4v6.4h1.7v-2h2v-1.7h-2v-1H19zm-7.3-1.7h1.7v6.4h-1.7V8.8zm-3.6 1.6c.4 0 .9.2 1.2.5l1.2-1C9.9 9.2 9 8.8 8.1 8.8c-1.8 0-3.2 1.4-3.2 3.2s1.4 3.2 3.2 3.2c1 0 1.8-.4 2.4-1.1v-2.5H7.7v1.2h1.2v.6c-.2.1-.5.2-.8.2-.9 0-1.6-.7-1.6-1.6 0-.8.7-1.6 1.6-1.6z"/></svg></button>
-            <button class="tb" title="投票" onclick="openPollModal()"><svg viewBox="0 0 24 24"><path d="M18 5h-1V3a1 1 0 0 0-2 0v2h-2V3a1 1 0 1 0-2 0v2H9V3a1 1 0 0 0-2 0v2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM6 19V9h12v10H6zm3-7h2v5H9v-5zm4-3h2v8h-2V9z"/></svg></button>
-            <button class="tb" onclick="toggleEmoji('home')" title="表情"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM8.5 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-8 6c.6.8 1.6 1.5 3 1.5s2.4-.7 3-1.5l-1-.7c-.3.4-1 .8-2 .8s-1.7-.4-2-.8l-1 .7z"/></svg></button>
-            <button class="tb" onclick="openScheduleModal()" title="安排"><svg viewBox="0 0 24 24"><path d="M7 11h2v2H7v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2zM19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg></button>
-            <button class="tb" onclick="openLocationModal()" title="位置"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg></button>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <button class="tb reply-scope-btn" onclick="toggleReplyScope()" title="所有人可以回复">
-              <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM8.46 14.45l-1.36-.62c.28-.61.41-1.24.4-1.86-.02-1.47-.75-3-1.06-3.38.67-.34 3-1.35 5.6-.33 3.35 1.34 3.58 5.01 3.58 5.74H8.46z"/></svg>
-              <span style="font-size:13px;font-weight:600;color:var(--accent);margin-left:4px">所有人可以回复</span>
-            </button>
-            <span id="homeCharCount" style="font-size:13px;color:var(--text2);display:none;min-width:28px;text-align:right"></span>
-            <button class="pb" id="homePostBtn" disabled onclick="homePost()">发帖</button>
-          </div>
-        </div>
-        <div class="emoji-picker" id="homeEmojiPicker"></div>
-        <div class="gif-picker" id="homeGifPicker">
-          <input class="gif-search" placeholder="搜索 GIF" oninput="filterGifs(this.value,'homeGifGrid')">
-          <div class="gif-grid" id="homeGifGrid">${GIF_DATA.map(g=>`
-            <div class="gif-item" onclick="pickGif('${g.id}','home')" data-keywords="${g.keywords}">
-              <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${g.color}22;font-size:36px">${g.label.split(' ')[0]}</div>
-              <div class="gif-item-label">${g.label.split(' ').slice(1).join(' ')}</div>
+      ${isLoggedIn() ? `
+      <div class="compose">
+        <div class="av" style="background:${currentUser()&&currentUser().avatarBg||'linear-gradient(135deg,#667eea,#764ba2)'}">${currentUser()&&currentUser().name?currentUser().name.slice(0,1):'我'}</div>
+        <div class="ca">
+          <textarea class="cin" placeholder="有什么新鲜事？" id="homeCompose" oninput="updateComposeBtn();updateCharCount('homeCompose','homeCharCount')" maxlength="500"></textarea>
+          <div class="compose-media-preview" id="homeMediaPreview" style="display:none;margin-bottom:8px"></div>
+          <div class="ctb">
+            <div class="ctools">
+              <button class="tb" title="媒体" onclick="document.getElementById('mediaFileInput').click()"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5.5C3 4.12 4.12 3 5.5 3h13C19.88 3 21 4.12 21 5.5v13c0 1.38-1.12 2.5-2.5 2.5h-13C4.12 21 3 19.88 3 18.5v-13zM5.5 5c-.28 0-.5.22-.5.5v9.09l3.4-3.4a.5.5 0 0 1.7 0l3.06 3.06 2.63-1.32a.5.5 0 0 1.48.04l2.23 1.63V5.5c0-.28-.22-.5-.5-.5h-12zM9 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"></path></svg></button>
+              <button class="tb" title="GIF" onclick="toggleGif('home')"><svg viewBox="0 0 24 24"><path d="M19 10.5V8.8h-4.4v6.4h1.7v-2h2v-1.7h-2v-1H19zm-7.3-1.7h1.7v6.4h-1.7V8.8zm-3.6 1.6c.4 0 .9.2 1.2.5l1.2-1C9.9 9.2 9 8.8 8.1 8.8c-1.8 0-3.2 1.4-3.2 3.2s1.4 3.2 3.2 3.2c1 0 1.8-.4 2.4-1.1v-2.5H7.7v1.2h1.2v.6c-.2.1-.5.2-.8.2-.9 0-1.6-.7-1.6-1.6 0-.8.7-1.6 1.6-1.6z"></path></svg></button>
+              <button class="tb" title="投票" onclick="openPollModal()"><svg viewBox="0 0 24 24"><path d="M18 5h-1V3a1 1 0 0 0-2 0v2h-2V3a1 1 0 1 0-2 0v2H9V3a1 1 0 0 0-2 0v2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 0 0 0 2-2V7a2 0 0 0-2-2zM6 19V9h12v10H6zm3-7h2v5H9v-5zm4-3h2v8h-2V9z"></path></svg></button>
+              <button class="tb" onclick="toggleEmoji('home')" title="表情"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM8.5 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-8 6c.6.8 1.6 1.5 3 1.5s2.4-.7 3-1.5l-1-.7c-.3.4-1 .8-2 .8s-1.7-.4-2-.8l-1 .7z"></path></svg></button>
+              <button class="tb" onclick="openScheduleModal()" title="安排"><svg viewBox="0 0 24 24"><path d="M7 11h2v2H7v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2zM19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9 2-2-2zm0 16H5V9h14v11z"></path></svg></button>
+              <button class="tb" onclick="openLocationModal()" title="位置"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"></path></svg></button>
             </div>
-          `).join('')}</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button class="tb reply-scope-btn" onclick="toggleReplyScope()" title="所有人可以回复">
+                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM8.46 14.45l-1.36-.62c.28-.61.41-1.24.4-1.86-.02-1.47-.75-3-1.06-3.38.67-.34 3-1.35 5.6-.33 3.35 1.34 3.58 5.01 3.58 5.74H8.46z"></path></svg>
+                <span style="font-size:13px;font-weight:600;color:var(--accent);margin-left:4px">所有人可以回复</span>
+              </button>
+              <span id="homeCharCount" style="font-size:13px;color:var(--text2);display:none;min-width:28px;text-align:right"></span>
+              <button class="pb" id="homePostBtn" disabled onclick="homePost()">发帖</button>
+            </div>
+          </div>
+          <div class="emoji-picker" id="homeEmojiPicker"></div>
+          <div class="gif-picker" id="homeGifPicker">
+            <input class="gif-search" placeholder="搜索 GIF" oninput="filterGifs(this.value,'homeGifGrid')">
+            <div class="gif-grid" id="homeGifGrid"></div>
+          </div>
         </div>
-      </div>
-    </div>` : `
-    <div class="compose" style="cursor:pointer;padding:16px;display:flex;align-items:center;justify-content:space-between" onclick="openAuthModal()">
-      <span style="font-size:20px;color:var(--text2)">有什么新鲜事？</span>
-      <button class="abtn" style="width:auto;padding:10px 20px;font-size:15px;pointer-events:none">发帖</button>
-    </div>`}
-    <div id="homeFeed">${forYouActive ? renderForYouFeed() : renderFollowingFeed()}</div>
+      </div>` : `
+      <div class="compose" style="cursor:pointer;padding:16px;display:flex;align-items:center;justify-content:space-between" onclick="openAuthModal()">
+        <span style="font-size:20px;color:var(--text2)">有什么新鲜事？</span>
+        <button class="abtn" style="width:auto;padding:10px 20px;font-size:15px;pointer-events:none">发帖</button>
+      </div>`}
+      <div id="homeFeed">${forYouActive ? renderForYouFeed() : renderFollowingFeed()}</div>
+    </div>
   `;
   initEmojiPicker();
   initHomeEmojiPicker();
+  // 渲染 GIF 网格（避免在 innerHTML 模板里访问 GIF_DATA）
+  if(isLoggedIn() && typeof GIF_DATA !== 'undefined'){
+    const grid = document.getElementById('homeGifGrid');
+    if(grid) renderGifGrid(GIF_DATA, grid);
+  }
 }
 
 function renderPromoCard(){
@@ -786,7 +868,7 @@ function renderForYouFeed(){
   // 如果 API 可用，异步加载（Django 用 session cookie，不需要 _apiUser）
   if(typeof PostsAPI !== 'undefined'){
     loadForYouFromAPI();
-    return promoted + '<div id="apiLoading" style="text-align:center;padding:40px;color:var(--text2)">加载中...</div>';
+    return promoted + '<div id="apiLoading">' + renderSkeleton(3) + '</div>';
   }
 
   // 回退：使用本地 DB 数据
@@ -958,7 +1040,12 @@ async function homePost(){
   if(typeof PostsAPI !== 'undefined'){
     try {
       const media = (state.composeMedia||[]).map(m=>({url:m.url}));
-      const newPost = await PostsAPI.create(v, media, state.selectedLocation);
+      var newPost;
+      if(media.length > 0){
+        newPost = await PostsAPI.createWithMedia(v, state.composeMedia, state.selectedLocation);
+      } else {
+        newPost = await PostsAPI.create(v, media, state.selectedLocation);
+      }
       // PostsAPI.create 已经通过 formatPost 转换格式
       const t = {
         id: newPost.id,
@@ -972,10 +1059,12 @@ async function homePost(){
         avatarBg: newPost.avatarBg || u.avatarBg || 'linear-gradient(135deg,#667eea,#764ba2)',
         avatarUrl: newPost.avatarUrl || null,
         likes: 0, retweets: 0, replies: 0, views: '0',
-        liked: false, retweeted: false, bookmarked: false
+        liked: false, retweeted: false, bookmarked: false,
+        media: newPost.media || []
       };
       prependTweetToFeed(t);
       ta.value = '';
+      btn.disabled = false;
       btn.textContent = '发帖';
       clearComposeMedia();
       state.selectedLocation = null;
@@ -2073,17 +2162,6 @@ function renderPlaceholderPage(title,subtitle,icon){
     </div>
   `;
 }
-// ===== COMMUNITIES =====
-const COMMUNITIES_DATA = [
-  {id:1,name:'AI爱好者社区',desc:'探讨人工智能最新发展，交流AI技术应用',members:'12.3万',avatar:'AI',avatarBg:'linear-gradient(135deg,#667eea,#764ba2)',joined:false,posts:'8.9k'},
-  {id:2,name:'前端开发者联盟',desc:'分享前端技术栈，React/Vue/Angular开发者聚集地',members:'8.7万',avatar:'前',avatarBg:'linear-gradient(135deg,#4facfe,#00f2fe)',joined:true,posts:'6.2k'},
-  {id:3,name:'创业投资圈',desc:'创业者和投资人交流平台，分享融资经验',members:'5.4万',avatar:'创',avatarBg:'linear-gradient(135deg,#f093fb,#f5576c)',joined:false,posts:'4.1k'},
-  {id:4,name:'摄影爱好者',desc:'用镜头记录生活，分享摄影技巧和作品',members:'9.2万',avatar:'摄',avatarBg:'linear-gradient(135deg,#43e97b,#38f9d7)',joined:true,posts:'7.8k'},
-  {id:5,name:'产品经理茶馆',desc:'产品经理的深夜食堂，聊聊需求和用户体验',members:'3.8万',avatar:'产',avatarBg:'linear-gradient(135deg,#fa709a,#fee140)',joined:false,posts:'2.9k'},
-  {id:6,name:'金融科技前沿',desc:'区块链、数字货币、金融科技最新资讯',members:'6.1万',avatar:'金',avatarBg:'linear-gradient(135deg,#a18cd1,#fbc2eb)',joined:false,posts:'3.5k'},
-  {id:7,name:'设计师工坊',desc:'UI/UX设计师交流社区，分享设计灵感和工具',members:'7.5万',avatar:'设',avatarBg:'linear-gradient(135deg,#ffecd2,#fcb69f)',joined:false,posts:'5.3k'},
-  {id:8,name:'程序员之家',desc:'程序员的避风港，代码之外的温暖社区',members:'15.6万',avatar:'程',avatarBg:'linear-gradient(135deg,#a1c4fd,#c2e9fb)',joined:true,posts:'12.1k'}
-];
 function renderCommunities(){
   const main = document.getElementById('mainContent');
   main.innerHTML = `
@@ -2097,10 +2175,13 @@ function renderCommunities(){
       <div class="tab active" onclick="switchCommTab(this,'all')">推荐</div>
       <div class="tab" onclick="switchCommTab(this,'joined')">我的社群</div>
     </div>
-    <div id="commListArea">
-      ${COMMUNITIES_DATA.map(c=>renderCommItem(c)).join('')}
-    </div>
+    <div id="commListArea"></div>
   `;
+  // 渲染社群列表（避免 innerHTML 模板中直接引用 COMMUNITIES_DATA 导致初始化错误）
+  if(typeof COMMUNITIES_DATA !== 'undefined'){
+    const area = document.getElementById('commListArea');
+    if(area) area.innerHTML = COMMUNITIES_DATA.map(c=>renderCommItem(c)).join('');
+  }
 }
 function renderCommItem(c){
   return `
@@ -2205,7 +2286,7 @@ function renderMonetization(){
   `;
 }
 // ===== ADS =====
-const ADS_DATA = [
+var ADS_DATA = [
   {id:1,title:'言App推广',status:'active',budget:'¥500/天',impressions:'12.3万',clicks:2341,ctr:'1.9%',startDate:'2026-05-01',endDate:'2026-06-01'},
   {id:2,title:'新品发布预告',status:'paused',budget:'¥300/天',impressions:'8.7万',clicks:1523,ctr:'1.8%',startDate:'2026-05-10',endDate:'2026-05-20'},
   {id:3,title:'618大促活动',status:'active',budget:'¥1000/天',impressions:'45.2万',clicks:8934,ctr:'2.0%',startDate:'2026-05-15',endDate:'2026-06-18'}
@@ -2306,7 +2387,7 @@ function openNewAdModal(){
   document.getElementById('moreModal').classList.add('active');
 }
 // ===== SPACES =====
-const SPACES_DATA = [
+var SPACES_DATA = [
   {id:1,title:'AI大模型发展趋势讨论',host:'林小雨',listeners:234,live:true,duration:'45:23',speakers:['林小雨','科技日报','程序员小张']},
   {id:2,title:'前端技术栈选择指南',host:'前端开发者社区',listeners:156,live:true,duration:'12:45',speakers:['前端开发者社区','Vue开发者','React爱好者']},
   {id:3,title:'创业融资经验分享',host:'创业老王',listeners:89,live:false,duration:'01:23:45',speakers:['创业老王','投资人老李','连续创业者']},
@@ -2939,11 +3020,15 @@ function renderSettings(){
 function setTheme(theme,el){
   state.theme=theme;
   document.querySelectorAll('.theme-opt').forEach(e=>e.classList.remove('active'));
-  el.classList.add('active');
+  if(el) el.classList.add('active');
   document.documentElement.className='';
   if(theme==='light') document.documentElement.classList.add('theme-light');
   if(theme==='dim') document.documentElement.classList.add('theme-dim');
+  try{localStorage.setItem('yan_theme',theme)}catch(e){}
 }
+(function(){
+  try{var t=localStorage.getItem('yan_theme');if(t){state.theme=t;setTheme(t)}}catch(e){}
+})();
 
 // ===== SEARCH =====
 let _searchTab = 'all';
@@ -4090,35 +4175,91 @@ function closeAllDropdowns(){
 }
 
 // ===== EMOJI PICKER =====
-const EMOJIS='😀 😃 😄 😁 😅 😂 🙂 😉 😊 😍 🤩 😘 😎 🥳 🤗 🤔 🧐 😇 😈 🤡 💀 👻 🙈 🙉 🙊 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 🌸 🌺 🌻 🌼 🌷 🌹 🍀 🍎 🍕 🍜 🍣 🍦 🍰 ☕ 🍵 🚀 ✈️ 🏠 💼 📱 💻 🎮 🎬 🎵 🎨 📚 🏆 ⚽ 🏀 🏃 💪 🏋️ 🧘 🧠 💡 🔥 ✨ 💫 🌈 ⭐ 🌍 🎉 🎊 ✅ ❌ ⚠️ 🔔 📣 💬 🗣️ 👀 👋 🤝 👏 🙌 🎯 🎁 🏷️ 📌 ⚡ 🌙 ☀️ ⭐ 💰 💳 🎁 📊 📈 📉 🔒 🔓 💳 ✏️ 📝 🖊️ 📸 📷 🎥 📹 🎙️ 📻 🧲 🔍 💡 🛠️ ⚙️ 🔧 🧰 💊 🩺 🏥 🌡️ 🤒 😷';
+const EMOJI_CATEGORIES=[
+  {name:'最近使用',icon:'🕐',emojis:[]},
+  {name:'表情',icon:'😀',emojis:'😀😃😄😁😅😂🙂😉😊😍🤩😘😎🥳🤗🤔🧐😇😈🤡💀👻🙈🙉🙊❤️🧡💛💚💙💜🖤🤍💔😢😭😤🤯😳🥺😴🤮🤠🥴🤧🤠'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'手势',icon:'👋',emojis:'👋🤝👏🙌🎯💪🏋️🙋🤷🙆💁'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'人物',icon:'👤',emojis:'👶🧒👦👧🧑👱👨👩👴👵🧓'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'动物',icon:'🐶',emojis:'🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🙈🙉🙊🐔🐧🐦🐤🐣🐥🦆🦅🦉🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐜'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'食物',icon:'🍕',emojis:'🍎🍐🍊🍋🍌🍉🍇🍓🫐🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶️🌽🥕🧄🧅🥔🍠🫘🥜🍞🥐🥖🧀🍳🥩🍗🍖🌭🍔🍟🍕🥪🌮🌯🥗🥙🫔🍜🍝🍲🍛🍣🍱🥟🦪🍤🍙🍚🍘🍥🥠🥮🍢🍡🍧🍨🍦🥧🧁🍰🎂🍮🍬🍭🍫🍿🍩🍪🌰☕🍵🥤🍺🍻🥂🍷🥃🍸🍹'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'旅行',icon:'🚀',emojis:'🏠🏢🏣🏤🏥🏦🏨🏩🏪🏫🏬🏭🏯🏰🗼🗽⛪🕌🛕🕍⛩️🕋⛲⛺🌁🌃🏙️🌄🌅🌆🌇🌉♨️🎪🚂🚃🚄🚅🚆🚇🚈🚉🚊🚝🚞🚋🚌🚍🚎🚐🚑🚒🚓🚔🚕🚖🚗🚘🚙🚚🚛🚜🛴🚲🛵🏍️✈️🛩️🛫🛬🪂💺🚀🛸🛎️🧳'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'活动',icon:'🎉',emojis:'🎃🎄🎆🎇🧨✨🎈🎉🎊🎋🎍🎎🎏🎐🎑🧧🎀🎁🎗️🎟️🎫🎖️🏆🏅🥇🥈🥉⚽⚾🥎🏀🏐🏈🏉🎾🥏🎳🏏🏑🏒🥍🏓🏸🥊🥋🥅⛳⛸️🎣🤿🎽🎿🛷🥌🎯'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'物品',icon:'💡',emojis:'💡🔦🕯🧯🛢💸💵💴💶💷🪙💰💳💎⚖️🪜🧰🪛🔧🔩⚙️🧲🔫💣🧨🪓🔪🗡⚔️🛡🚬⚰️🏺🔮📿🧿💈⚗️🔭🔬🕳🩹🩺💊💉🩸🧬🧫🦠🩻🩼'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'符号',icon:'✅',emojis:'✅❌⚠️🔴🟠🟡🟢🔵🟣⚫⚪🟤💯🆕🆗🆒🆓🔢🔣🔡🔠🆔🔱📛🔴🟠🟡🟢🔵💜🖤🤍💔❣️💕💞💓💗💖💘💝💘💟☮️✝️☯️🕉☸️✡️🔯🕎♈♉♊♋♌♍♎♏♐♑♒♓⛎🔀🔁🔂▶️⏩⏭⏯◀️⏪⏮🔼⏫🔽⏬⏸⏹⏺⏏🎦🔅🔆📶📳📴♀️♂️⚧✖️➕➖➗🟰♾️‼️⁉️❓❔❕'.split(/(?:)/u).filter(e=>e.trim())},
+];
 let emojiPickerInit=false;
 let homeEmojiPickerInit=false;
-let _lastFocusedInput=null; // 记住最后聚焦的输入框，解决点击表情按钮失焦问题
-function initEmojiPicker(){
-  if(emojiPickerInit)return;
-  emojiPickerInit=true;
-  const picker=document.getElementById('emojiPicker');
-  if(!picker)return;
-  EMOJIS.split(' ').filter(e=>e).forEach(e=>{
-    const btn=document.createElement('button');
-    btn.className='emoji-btn';
-    btn.textContent=e;
-    btn.onclick=()=>insertEmoji(e);
-    picker.appendChild(btn);
+let _lastFocusedInput=null;
+let _emojiRecent=[];
+try{_emojiRecent=JSON.parse(localStorage.getItem('yan_emoji_recent')||'[]')}catch(e){}
+
+function renderEmojiPickerHTML(containerId){
+  var html='<div class="ep-search"><input placeholder="搜索表情" oninput="filterEmojiPicker(this.value,\''+containerId+'\')"></div>';
+  html+='<div class="ep-tabs">';
+  EMOJI_CATEGORIES.forEach(function(cat,i){
+    html+='<button class="ep-tab'+(i===0?' active':'')+'" onclick="switchEmojiTab(this,\''+containerId+'\','+i+')" title="'+cat.name+'">'+cat.icon+'</button>';
   });
+  html+='</div><div class="ep-body" id="'+containerId+'Body">';
+  EMOJI_CATEGORIES.forEach(function(cat,i){
+    var list=(i===0)?_emojiRecent:cat.emojis;
+    html+='<div class="ep-section'+(i===0?' active':'')+'" data-cat="'+i+'">';
+    if(i===0&&list.length===0) html+='<div style="text-align:center;padding:20px;color:var(--text2);font-size:13px">使用过的表情会显示在这里</div>';
+    list.forEach(function(e){html+='<button class="ep-btn" onclick="pickEmoji(\''+e+'\',\''+containerId+'\')">'+e+'</button>';});
+    html+='</div>';
+  });
+  html+='</div>';
+  return html;
+}
+
+function initEmojiPicker(){
+  if(emojiPickerInit && document.getElementById('emojiPicker') && document.getElementById('emojiPicker').children.length > 0) return;
+  emojiPickerInit=true;
+  var picker=document.getElementById('emojiPicker');
+  if(!picker)return;
+  picker.innerHTML=renderEmojiPickerHTML('emojiPicker');
 }
 function initHomeEmojiPicker(){
-  if(homeEmojiPickerInit)return;
+  if(homeEmojiPickerInit && document.getElementById('homeEmojiPicker') && document.getElementById('homeEmojiPicker').children.length > 0) return;
   homeEmojiPickerInit=true;
-  const picker=document.getElementById('homeEmojiPicker');
+  var picker=document.getElementById('homeEmojiPicker');
   if(!picker)return;
-  EMOJIS.split(' ').filter(e=>e).forEach(e=>{
-    const btn=document.createElement('button');
-    btn.className='emoji-btn';
-    btn.textContent=e;
-    btn.onclick=()=>insertEmoji(e);
-    picker.appendChild(btn);
+  picker.innerHTML=renderEmojiPickerHTML('homeEmojiPicker');
+}
+function switchEmojiTab(tab,containerId,catIndex){
+  var container=document.getElementById(containerId);
+  if(!container)return;
+  container.querySelectorAll('.ep-tab').forEach(function(t){t.classList.remove('active')});
+  tab.classList.add('active');
+  container.querySelectorAll('.ep-section').forEach(function(s){s.classList.remove('active')});
+  var section=container.querySelector('.ep-section[data-cat="'+catIndex+'"]');
+  if(section)section.classList.add('active');
+}
+function filterEmojiPicker(q,containerId){
+  var container=document.getElementById(containerId);
+  if(!container)return;
+  var sections=container.querySelectorAll('.ep-section');
+  sections.forEach(function(s){
+    var btns=s.querySelectorAll('.ep-btn');
+    var anyVisible=false;
+    btns.forEach(function(b){
+      var match=!q||b.textContent.includes(q);
+      b.style.display=match?'':'none';
+      if(match)anyVisible=true;
+    });
+    s.style.display=anyVisible?'':'none';
+    if(q&&anyVisible)s.classList.add('active');
   });
+  if(!q){
+    sections.forEach(function(s,i){s.classList.toggle('active',i===0)});
+    container.querySelectorAll('.ep-tab').forEach(function(t,i){t.classList.toggle('active',i===0)});
+  }
+}
+function pickEmoji(e,containerId){
+  _emojiRecent=_emojiRecent.filter(function(x){return x!==e});
+  _emojiRecent.unshift(e);
+  if(_emojiRecent.length>30)_emojiRecent.pop();
+  try{localStorage.setItem('yan_emoji_recent',JSON.stringify(_emojiRecent))}catch(ex){}
+  insertEmoji(e);
 }
 function toggleEmoji(ctx){
   // 关闭 GIF picker
@@ -4149,36 +4290,14 @@ function insertEmoji(e){
 
 // ===== GIF PICKER =====
 // 内置 GIF 数据（国内可访问的 CDN gif 链接 + 分类关键词）
-const GIF_DATA=[
-  {id:'applause',label:'👏 鼓掌',gif:'https://media.tenor.com/Y3GJCpqxDW4AAAAM/clapping.gif',color:'#1a73e8',keywords:'鼓掌 掌声 clap applause'},
-  {id:'fire',label:'🔥 火焰',gif:'https://media.tenor.com/LoMaJQkVBfMAAAAM/fire.gif',color:'#e53935',keywords:'火焰 火 fire hot'},
-  {id:'heart',label:'❤️ 爱心',gif:'https://media.tenor.com/OGLEbOESmIgAAAAM/heart.gif',color:'#c62828',keywords:'爱心 爱 heart love'},
-  {id:'laugh',label:'😂 笑哭',gif:'https://media.tenor.com/p4BUjLGl_DIAAAAM/laughing.gif',color:'#f9a825',keywords:'笑 大笑 哈哈 laugh lol'},
-  {id:'thumbsup',label:'👍 点赞',gif:'https://media.tenor.com/GQfPIlJKVGUAAAAM/thumbs-up.gif',color:'#2e7d32',keywords:'点赞 赞 good thumbs up'},
-  {id:'celebrate',label:'🎉 庆祝',gif:'https://media.tenor.com/RPrKhEKYbMEAAAAM/celebrate.gif',color:'#6a1b9a',keywords:'庆祝 派对 celebrate party'},
-  {id:'cool',label:'😎 酷',gif:'https://media.tenor.com/cMMknQjKy0kAAAAM/cool-sunglasses.gif',color:'#0277bd',keywords:'酷 cool sunglasses'},
-  {id:'thinking',label:'🤔 思考',gif:'https://media.tenor.com/pTvQHVkDxisAAAAM/thinking.gif',color:'#4e342e',keywords:'思考 想 think hmm'},
-  {id:'wave',label:'👋 打招呼',gif:'https://media.tenor.com/N33-kIwAFAEAAAAM/hi-wave.gif',color:'#00838f',keywords:'打招呼 嗨 wave hello hi'},
-  {id:'strong',label:'💪 强',gif:'https://media.tenor.com/hLG5WF3x0NQAAAAM/strong.gif',color:'#bf360c',keywords:'强 力量 strong muscle'},
-  {id:'100',label:'💯 满分',gif:'https://media.tenor.com/5fHuDNqfBLsAAAAM/100.gif',color:'#e65100',keywords:'满分 100 perfect'},
-  {id:'rocket',label:'🚀 起飞',gif:'https://media.tenor.com/M7i8HGZfRFcAAAAM/rocket-launch.gif',color:'#1565c0',keywords:'起飞 火箭 rocket launch'},
-  {id:'dance',label:'💃 跳舞',gif:'https://media.tenor.com/8IQs7bAKCkYAAAAM/dance.gif',color:'#ad1457',keywords:'跳舞 舞蹈 dance'},
-  {id:'sleep',label:'😴 睡觉',gif:'https://media.tenor.com/LFX1NliUNEkAAAAM/sleep.gif',color:'#283593',keywords:'睡觉 困 sleep zzz'},
-  {id:'angry',label:'😡 生气',gif:'https://media.tenor.com/DJDJ8VV-A9UAAAAM/angry.gif',color:'#b71c1c',keywords:'生气 angry mad'},
-  {id:'ok',label:'👌 OK',gif:'https://media.tenor.com/2-Qk3PL3TpwAAAAM/okay.gif',color:'#33691e',keywords:'ok 好 okGood 可以'},
-  {id:'bye',label:'👋 再见',gif:'https://media.tenor.com/cEGSvlYBzn4AAAAM/bye.gif',color:'#37474f',keywords:'再见 拜拜 bye goodbye'},
-  {id:'yes',label:'✅ 同意',gif:'https://media.tenor.com/lJ4NWAjwrdsAAAAM/yes.gif',color:'#1b5e20',keywords:'同意 是 yes agree'},
-  {id:'no',label:'❌ 不',gif:'https://media.tenor.com/Yd8Vs7FBX2QAAAAM/no.gif',color:'#b71c1c',keywords:'不 拒绝 no nope'},
-  {id:'wow',label:'😱 哇',gif:'https://media.tenor.com/e6MWaSd_oSMAAAAM/wow.gif',color:'#7c4dff',keywords:'哇 wow 震惊 amazing'},
-];
 
 // 渲染 GIF 列表
 function renderGifGrid(data, gridEl){
   if(!gridEl) return;
   gridEl.innerHTML = data.map(g=>`
-    <div class="gif-item" onclick="pickGif('${g.id}')" data-keywords="${g.keywords}" title="${g.label.split(' ').slice(1).join(' ')}">
-      <img src="${g.gif}" alt="${g.label}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;display:block" loading="lazy" onerror="this.parentElement.innerHTML='<div style=\\'width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${g.color}22;font-size:28px\\'>${g.label.split(' ')[0]}</div>'">
-      <div class="gif-item-label">${g.label.split(' ').slice(1).join(' ')}</div>
+    <div class="gif-item" onclick="pickGif('${g.id}')" data-keywords="${g.keywords}" title="${g.label}">
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${g.color}22;border-radius:6px;font-size:36px;cursor:pointer">${g.emoji||g.label.split(' ')[0]}</div>
+      <div class="gif-item-label">${g.label.split(' ').slice(1).join(' ')||g.label}</div>
     </div>
   `).join('');
 }
@@ -4256,7 +4375,7 @@ function pickGif(id){
         const wrapper = document.createElement('div');
         wrapper.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;margin-bottom:12px';
         wrapper.innerHTML = `
-          <img src="${gif.gif}" style="max-width:200px;max-height:200px;border-radius:16px;object-fit:cover;cursor:pointer" onclick="this.style.maxWidth=this.style.maxWidth==='100%'?'200px':'100%'" />
+          <div style="font-size:64px;line-height:1;cursor:pointer">${gif.emoji||gif.label.split(' ')[0]}</div>
           <div class="chat-time" style="margin-top:4px">${timeStr}</div>
         `;
         body.appendChild(wrapper);

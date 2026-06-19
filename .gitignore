@@ -30,3 +30,38 @@ kunshagj_fixed.conf
 # Python
 __pycache__/
 *.pyc
+
+# Temp check/deploy/fix scripts
+check-*.js
+check-*.py
+check-*.ps1
+check-submit*.js
+deploy-*.js
+deploy-*.py
+deploy-*.ps1
+deploy-*.sh
+fix-*.js
+fix-*.py
+fix-*.ps1
+fix-*.sh
+debug-*.js
+restart-*.js
+restart*.js
+tmp-*.js
+upload-*.js
+ssh-*.js
+server-*.js
+auto-*.ps1
+quick-commands.txt
+*.backup
+*.bak
+
+# Build artifacts
+yan_app_debug_*.apk
+yan_install_*.zip
+*.apk
+*.zip
+
+# Temp dirs
+frontend/
+yan-app/lib/shared/

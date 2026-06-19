@@ -7,6 +7,16 @@
   --green:#00ba7c;--pink:#f91880;
   --r:9999px;
 }
+.theme-light{
+  --bg:#fff;--bg-rgb:255,255,255;--bg2:#f7f9f9;--bg3:#eff3f4;--bg4:#cfd9de;
+  --text:#0f1419;--text2:#536471;--text3:#1d9bf0;
+  --border:#eff3f4;--hover:#f7f7f7;
+}
+.theme-dim{
+  --bg:#15202b;--bg-rgb:21,32,43;--bg2:#192734;--bg3:#22303c;--bg4:#33465c;
+  --text:#e7e9ea;--text2:#8899a6;--text3:#1d9bf0;
+  --border:#38444d;--hover:#1c2c3a;
+}
 html{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
 body{min-height:100vh;overflow-x:hidden}
 ::-webkit-scrollbar{width:0}
@@ -603,3 +613,52 @@ body.dark .leaflet-tile-pane{filter:brightness(0.6) invert(1) grayscale(0.2) hue
 
 /* ===== TOAST ===== */
 @keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* ===== EMOJI PICKER ===== */
+.emoji-picker{position:absolute;background:var(--bg2);border:1px solid var(--border);border-radius:16px;z-index:200;display:none;width:340px;height:380px;flex-direction:column;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.3)}
+.emoji-picker.active{display:flex}
+.ep-search{padding:8px 12px;border-bottom:1px solid var(--border)}
+.ep-search input{width:100%;background:var(--bg3);border:none;border-radius:8px;padding:8px 12px;color:var(--text);font-size:14px;outline:none}
+.ep-search input::placeholder{color:var(--text2)}
+.ep-tabs{display:flex;border-bottom:1px solid var(--border);padding:0 4px;gap:2px}
+.ep-tab{flex:0 0 auto;padding:8px 6px;font-size:18px;background:transparent;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:border-color .2s}
+.ep-tab.active{border-bottom-color:var(--accent)}
+.ep-tab:hover{background:rgba(231,233,234,.06)}
+.ep-body{flex:1;overflow-y:auto;padding:4px}
+.ep-body::-webkit-scrollbar{width:4px}
+.ep-body::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+.ep-section{display:none;flex-wrap:wrap;gap:2px}
+.ep-section.active{display:flex}
+.ep-btn{width:36px;height:36px;font-size:22px;border:none;background:transparent;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.ep-btn:hover{background:rgba(231,233,234,.1);transform:scale(1.2)}
+
+/* ===== THEME OPTIONS ===== */
+.theme-options{display:flex;gap:8px}
+.theme-opt{width:36px;height:36px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:border-color .2s,transform .2s}
+.theme-opt.dark{background:#000;border-color:#536471}
+.theme-opt.light{background:#fff;border-color:#cfd9de}
+.theme-opt.dim{background:#15202b;border-color:#38444d}
+.theme-opt.active{border-color:var(--accent);transform:scale(1.1)}
+
+/* ===== SKELETON LOADING ===== */
+@keyframes shimmer{0%{background-position:-200px 0}100%{background-position:200px 0}}
+.skeleton{background:linear-gradient(90deg,var(--bg2) 25%,var(--bg3) 50%,var(--bg2) 75%);background-size:400px 100%;animation:shimmer 1.5s infinite;border-radius:8px}
+.skeleton-tweet{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.skeleton-avatar{width:40px;height:40px;border-radius:50%;flex-shrink:0}
+.skeleton-lines{flex:1}
+.skeleton-line{height:14px;margin-bottom:8px;border-radius:4px}
+.skeleton-line.w60{width:60%}
+.skeleton-line.w40{width:40%}
+.skeleton-line.w80{width:80%}
+.skeleton-img{width:100%;height:200px;border-radius:16px;margin-top:8px}
+
+/* ===== LIGHTBOX ===== */
+.lightbox-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:10000;display:flex;align-items:center;justify-content:center;cursor:zoom-out;animation:fadeIn .2s}
+.lightbox-overlay img{max-width:90vw;max-height:90vh;object-fit:contain;border-radius:8px;box-shadow:0 4px 32px rgba(0,0,0,.5)}
+.lightbox-close{position:fixed;top:16px;right:16px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.15);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;transition:background .2s;z-index:10001}
+.lightbox-close:hover{background:rgba(255,255,255,.3)}
+.lightbox-nav{position:fixed;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;transition:background .2s;z-index:10001}
+.lightbox-nav:hover{background:rgba(255,255,255,.3)}
+.lightbox-nav.prev{left:16px}
+.lightbox-nav.next{right:16px}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
