@@ -27,12 +27,14 @@ class YanAvatar extends StatelessWidget {
 
     Widget child;
     if (isUrl) {
-      child = CachedNetworkImage(
-        imageUrl: avatar!,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorWidget: (_, __, ___) => _buildTextAvatar(),
+      child = ClipOval(
+        child: CachedNetworkImage(
+          imageUrl: avatar!,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorWidget: (_, __, ___) => _buildTextAvatar(),
+        ),
       );
     } else {
       child = _buildTextAvatar();

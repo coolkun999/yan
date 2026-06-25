@@ -109,16 +109,19 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
             children: [
               Transform.translate(
                 offset: const Offset(0, -30),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.bg, width: 4),
-                  ),
-                  child: YanAvatar(
-                    avatar: user.name.substring(0, 1),
-                    avatarBg: user.avatarBg,
-                    size: 80,
-                    fontSize: 32,
+                child: GestureDetector(
+                  onTap: isOwnProfile ? () => context.push('/edit-profile') : null,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.bg, width: 4),
+                    ),
+                    child: YanAvatar(
+                      avatar: user.avatarUrl ?? user.name.isNotEmpty ? user.name.substring(0, 1) : '?',
+                      avatarBg: user.avatarBg,
+                      size: 80,
+                      fontSize: 32,
+                    ),
                   ),
                 ),
               ),
