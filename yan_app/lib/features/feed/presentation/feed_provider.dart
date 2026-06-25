@@ -168,6 +168,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
       }
       final tweet = _toTweet(data);
       state = state.copyWith(tweets: [tweet, ...state.tweets]);
+      await loadFeed(refresh: true);
     } catch (_) {}
   }
 
