@@ -80,6 +80,22 @@ app.get('/api/health', (req, res) => {
   }
 });
 
+// APP 版本检查
+const fs = require('fs');
+app.get('/api/version', (req, res) => {
+  const versionFile = path.join(__dirname, 'version.json');
+  try {
+    if (fs.existsSync(versionFile)) {
+      const data = JSON.parse(fs.readFileSync(versionFile, 'utf8'));
+      res.json(data);
+    } else {
+      res.json({ version: '1.0.0', build: 1, url: '/yan/app/downloads/yan-v1.0.apk', changelog: '' });
+    }
+  } catch (err) {
+    res.json({ version: '1.0.0', build: 1, url: '/yan/app/downloads/yan-v1.0.apk', changelog: '' });
+  }
+});
+
 // ===== 静态文件服务 =====
 // 上传文件的静态服务（所有模式都启用）
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
