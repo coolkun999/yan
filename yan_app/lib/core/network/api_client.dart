@@ -180,6 +180,11 @@ class ApiClient {
     return (res.data as Map<String, dynamic>)['conversations'] as List<dynamic>? ?? [];
   }
 
+  Future<Map<String, dynamic>> createConversation(String username, String content) async {
+    final res = await _dio.post('/messages/create', data: {'username': username, 'content': content});
+    return res.data as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> sendMessage(String conversationId, String content) async {
     final res = await _dio.post('/messages/$conversationId', data: {'content': content});
     return res.data as Map<String, dynamic>;
