@@ -73,30 +73,51 @@ class _FeedPageState extends ConsumerState<FeedPage> {
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.read(feedProvider.notifier).loadFeed(refresh: true),
-        child: ListView.builder(
-          itemCount: feedState.tweets.length + (feedState.hasMore ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index == feedState.tweets.length) {
-              // 加载更多
-              if (!feedState.isLoading) {
-                Future.microtask(() => ref.read(feedProvider.notifier).loadFeed());
-              }
-              return const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
-                ),
-              );
-            }
-            final tweetData = feedState.tweets[index];
-            return _TweetCard(
-              tweet: tweetData,
-              onLike: () => ref.read(feedProvider.notifier).likeTweet(feedState.tweets[index].id),
-              onRetweet: () => ref.read(feedProvider.notifier).retweetTweet(feedState.tweets[index].id),
-              onBookmark: () => ref.read(feedProvider.notifier).toggleBookmark(feedState.tweets[index].id),
-            );
-          },
-        ),
+        child: feedState.isLoading && feedState.tweets.isEmpty
+            ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+            : feedState.error != null && feedState.tweets.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.error_outline, size: 48, color: AppColors.text2),
+                        const SizedBox(height: 16),
+                        Text('加载失败', style: const TextStyle(fontSize: 16, color: AppColors.text)),
+                        const SizedBox(height: 8),
+                        Text(feedState.error!, style: const TextStyle(fontSize: 13, color: AppColors.text2), textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () => ref.read(feedProvider.notifier).loadFeed(refresh: true),
+                          child: const Text('重试'),
+                        ),
+                      ],
+                    ),
+                  )
+                : feedState.tweets.isEmpty
+                    ? const Center(child: Text('暂无帖子', style: TextStyle(fontSize: 16, color: AppColors.text2)))
+                    : ListView.builder(
+                        itemCount: feedState.tweets.length + (feedState.hasMore ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index == feedState.tweets.length) {
+                            if (!feedState.isLoading) {
+                              Future.microtask(() => ref.read(feedProvider.notifier).loadFeed());
+                            }
+                            return const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Center(
+                                child: CircularProgressIndicator(color: AppColors.accent),
+                              ),
+                            );
+                          }
+                          final tweetData = feedState.tweets[index];
+                          return _TweetCard(
+                            tweet: tweetData,
+                            onLike: () => ref.read(feedProvider.notifier).likeTweet(feedState.tweets[index].id),
+                            onRetweet: () => ref.read(feedProvider.notifier).retweetTweet(feedState.tweets[index].id),
+                            onBookmark: () => ref.read(feedProvider.notifier).toggleBookmark(feedState.tweets[index].id),
+                          );
+                        },
+                      ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
