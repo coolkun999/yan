@@ -34,12 +34,23 @@ class _FeedPageState extends ConsumerState<FeedPage> {
         backgroundColor: AppColors.bg,
         leading: Padding(
           padding: const EdgeInsets.all(8),
-          child: YanAvatar(
-            avatar: ref.watch(currentUserProvider)?.avatarUrl ?? ref.watch(currentUserProvider)?.name.substring(0, 1) ?? '?',
-            avatarBg: ref.watch(currentUserProvider)?.avatarBg ?? 'linear-gradient(135deg,#667eea,#764ba2)',
-            size: 32,
-            fontSize: 14,
-            onTap: () => context.push('/profile'),
+          child: Builder(
+            builder: (context) {
+              final user = ref.watch(currentUserProvider);
+              return YanAvatar(
+                avatar: user?.avatarUrl ?? user?.name.substring(0, 1) ?? '?',
+                avatarBg: user?.avatarBg ?? 'linear-gradient(135deg,#667eea,#764ba2)',
+                size: 32,
+                fontSize: 14,
+                onTap: () {
+                  if (user != null) {
+                    context.push('/profile');
+                  } else {
+                    context.push('/login');
+                  }
+                },
+              );
+            },
           ),
         ),
         title: const Text('言', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),

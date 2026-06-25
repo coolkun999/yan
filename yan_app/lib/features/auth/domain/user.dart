@@ -125,7 +125,7 @@ class User {
     final handle = json['handle'] as String? ?? '';
     final createdAtStr = json['created_at'] as String? ?? '';
     DateTime createdAt;
-    try { createdAt = DateTime.parse(createdAtStr); } catch (_) { createdAt = DateTime.now(); }
+    try { createdAt = DateTime.parse(createdAtStr + 'Z').toLocal(); } catch (_) { createdAt = DateTime.now(); }
 
     var avatarUrl = json['avatar_url'] as String? ?? '';
     if (avatarUrl.startsWith('/yan/uploads/')) {

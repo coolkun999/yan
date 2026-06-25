@@ -46,7 +46,7 @@ class FeedState {
 Tweet _toTweet(Map<String, dynamic> p) {
   final createdAtStr = p['created_at'] as String? ?? '';
   DateTime createdAt;
-  try { createdAt = DateTime.parse(createdAtStr); } catch (_) { createdAt = DateTime.now(); }
+  try { createdAt = DateTime.parse(createdAtStr + 'Z').toLocal(); } catch (_) { createdAt = DateTime.now(); }
   final handle = p['handle'] as String? ?? '';
   final name = p['name'] as String? ?? '';
 
@@ -177,7 +177,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
       final data = await _api.replyToPost(tweetId, content);
       final createdAtStr = data['created_at'] as String? ?? '';
       DateTime createdAt;
-      try { createdAt = DateTime.parse(createdAtStr); } catch (_) { createdAt = DateTime.now(); }
+      try { createdAt = DateTime.parse(createdAtStr + 'Z').toLocal(); } catch (_) { createdAt = DateTime.now(); }
       final handle = data['handle'] as String? ?? '';
       final name = data['name'] as String? ?? '';
       final reply = Tweet(
@@ -215,7 +215,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
         final map = r as Map<String, dynamic>;
         final createdAtStr = map['created_at'] as String? ?? '';
         DateTime createdAt;
-        try { createdAt = DateTime.parse(createdAtStr); } catch (_) { createdAt = DateTime.now(); }
+        try { createdAt = DateTime.parse(createdAtStr + 'Z').toLocal(); } catch (_) { createdAt = DateTime.now(); }
         final handle = map['handle'] as String? ?? '';
         final name = map['name'] as String? ?? '';
         return Tweet(
