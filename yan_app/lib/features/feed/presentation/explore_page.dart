@@ -136,7 +136,13 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   final topic = exploreState.trending[index];
-                  return _TrendingItem(topic: topic);
+                  return _TrendingItem(
+                    topic: topic,
+                    onTap: () {
+                      _searchController.text = topic.title;
+                      ref.read(exploreProvider.notifier).search(topic.title);
+                    },
+                  );
                 },
                 childCount: exploreState.trending.length,
               ),
@@ -245,13 +251,14 @@ class _SectionTitle extends StatelessWidget {
 
 class _TrendingItem extends StatelessWidget {
   final TrendingTopic topic;
+  final VoidCallback? onTap;
 
-  const _TrendingItem({required this.topic});
+  const _TrendingItem({required this.topic, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: const BoxDecoration(
@@ -336,15 +343,4 @@ class _SearchResultItem extends StatelessWidget {
       ),
     );
   }
-}
-
-String formatCount(int count) {
-  if (count >= 100000000) {
-    return '${(count / 100000000).toStringAsFixed(1)}亿';
-  } else if (count >= 10000) {
-    return '${(count / 10000).toStringAsFixed(1)}万';
-  } else if (count >= 1000) {
-    return '${(count / 1000).toStringAsFixed(1)}千';
-  }
-  return count.toString();
 }

@@ -66,7 +66,7 @@ class SettingsPage extends ConsumerWidget {
           _SettingsItem(
             label: '编辑资料',
             icon: Icons.person_outline,
-            onTap: () {},
+            onTap: () => context.push('/edit-profile'),
           ),
           _SettingsItem(
             label: '隐私与安全',

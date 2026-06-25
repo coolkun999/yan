@@ -86,8 +86,8 @@ Tweet _toTweet(Map<String, dynamic> p) {
     replies: p['replies_count'] as int? ?? 0,
     views: '${p['views_count'] ?? 0}',
     liked: p['liked'] == true,
-    retweeted: false,
-    bookmarked: false,
+    retweeted: p['retweeted'] == true,
+    bookmarked: p['bookmarked'] == true,
     media: mediaList,
   );
 }

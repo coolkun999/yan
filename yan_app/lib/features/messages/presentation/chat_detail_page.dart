@@ -138,7 +138,7 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
                         itemCount: chatState.messages.length,
                         itemBuilder: (context, index) {
                           final msg = chatState.messages[index];
-                          final isMe = currentUser != null && msg.senderId == currentUser.hashCode;
+                          final isMe = currentUser != null && msg.senderId == currentUser.id;
                           return _MessageBubble(message: msg, isMe: isMe);
                         },
                       ),

@@ -1,4 +1,5 @@
 class User {
+  final int id;
   final String identifier;  // phone or email
   final String type;       // 'phone' | 'email'
   final String handle;     // @username
@@ -18,6 +19,7 @@ class User {
   final DateTime createdAt;
 
   const User({
+    this.id = 0,
     required this.identifier,
     required this.type,
     required this.handle,
@@ -38,6 +40,7 @@ class User {
   });
 
   User copyWith({
+    int? id,
     String? identifier,
     String? type,
     String? handle,
@@ -57,6 +60,7 @@ class User {
     DateTime? createdAt,
   }) {
     return User(
+      id: id ?? this.id,
       identifier: identifier ?? this.identifier,
       type: type ?? this.type,
       handle: handle ?? this.handle,
@@ -79,6 +83,7 @@ class User {
 
   Map<String, dynamic> toJson() {
     return {
+      'id': id,
       'identifier': identifier,
       'type': type,
       'handle': handle,
@@ -100,6 +105,7 @@ class User {
   }
 
   factory User.fromJson(Map<String, dynamic> json) => User(
+    id: json['id'] as int? ?? 0,
     identifier: json['identifier'] as String,
     type: json['type'] as String,
     handle: json['handle'] as String,
@@ -133,6 +139,7 @@ class User {
     }
 
     return User(
+      id: json['id'] as int? ?? 0,
       identifier: json['email'] as String? ?? '',
       type: 'email',
       handle: handle.startsWith('@') ? handle : '@$handle',

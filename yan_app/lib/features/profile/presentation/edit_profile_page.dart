@@ -110,7 +110,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               child: Stack(
                 children: [
                   YanAvatar(
-                    avatar: user?.avatarUrl ?? user?.name.substring(0, 1) ?? '?',
+                    avatar: user?.avatarUrl ?? ((user?.name.isNotEmpty == true) ? user!.name.substring(0, 1) : '?'),
                     avatarBg: user?.avatarBg ?? 'linear-gradient(135deg,#667eea,#764ba2)',
                     size: 80, fontSize: 32,
                   ),

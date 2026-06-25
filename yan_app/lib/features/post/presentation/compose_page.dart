@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -281,7 +282,7 @@ class _ComposePageState extends ConsumerState<ComposePage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  YanAvatar(avatar: user?.name.substring(0, 1) ?? '?', avatarBg: user?.avatarBg ?? 'linear-gradient(135deg,#667eea,#764ba2)', size: 40, fontSize: 16),
+                  YanAvatar(avatar: (user?.name.isNotEmpty == true) ? user!.name.substring(0, 1) : '?', avatarBg: user?.avatarBg ?? 'linear-gradient(135deg,#667eea,#764ba2)', size: 40, fontSize: 16),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -343,7 +344,7 @@ class _ComposePageState extends ConsumerState<ComposePage> {
                                     margin: const EdgeInsets.only(right: 8, top: 8),
                                     width: 100, height: 100,
                                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: AppColors.bg2),
-                                    child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(_selectedImages[index], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image, color: AppColors.text2, size: 32)))),
+                                    child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(_selectedImages[index]), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image, color: AppColors.text2, size: 32)))),
                                   ),
                                   Positioned(
                                     top: 4, right: 12,

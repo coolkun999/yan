@@ -38,7 +38,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
             builder: (context) {
               final user = ref.watch(currentUserProvider);
               return YanAvatar(
-                avatar: user?.avatarUrl ?? user?.name.substring(0, 1) ?? '?',
+                avatar: user?.avatarUrl ?? ((user?.name.isNotEmpty == true) ? user!.name.substring(0, 1) : '?'),
                 avatarBg: user?.avatarBg ?? 'linear-gradient(135deg,#667eea,#764ba2)',
                 size: 32,
                 fontSize: 14,
