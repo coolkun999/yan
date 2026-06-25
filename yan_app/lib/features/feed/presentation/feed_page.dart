@@ -35,7 +35,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
         leading: Padding(
           padding: const EdgeInsets.all(8),
           child: YanAvatar(
-            avatar: ref.watch(currentUserProvider)?.name.substring(0, 1) ?? '?',
+            avatar: ref.watch(currentUserProvider)?.avatarUrl ?? ref.watch(currentUserProvider)?.name.substring(0, 1) ?? '?',
             avatarBg: ref.watch(currentUserProvider)?.avatarBg ?? 'linear-gradient(135deg,#667eea,#764ba2)',
             size: 32,
             fontSize: 14,

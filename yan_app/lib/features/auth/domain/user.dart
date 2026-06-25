@@ -126,6 +126,12 @@ class User {
     final createdAtStr = json['created_at'] as String? ?? '';
     DateTime createdAt;
     try { createdAt = DateTime.parse(createdAtStr); } catch (_) { createdAt = DateTime.now(); }
+
+    var avatarUrl = json['avatar_url'] as String? ?? '';
+    if (avatarUrl.startsWith('/yan/uploads/')) {
+      avatarUrl = 'https://www.kunshagj.com$avatarUrl';
+    }
+
     return User(
       identifier: json['email'] as String? ?? '',
       type: 'email',
@@ -133,6 +139,7 @@ class User {
       name: json['name'] as String? ?? '',
       bio: json['bio'] as String? ?? '',
       location: json['location'] as String? ?? '',
+      avatarUrl: avatarUrl.isNotEmpty ? avatarUrl : null,
       avatarBg: json['avatar_bg'] as String? ?? 'linear-gradient(135deg,#667eea,#764ba2)',
       verified: (json['verified'] ?? 0) == 1,
       followers: json['followers'] as int? ?? 0,

@@ -157,6 +157,23 @@ class ApiClient {
     return res.data as List<dynamic>? ?? [];
   }
 
+  Future<Map<String, dynamic>> updateProfile({String? name, String? bio, String? location}) async {
+    final data = <String, dynamic>{};
+    if (name != null) data['name'] = name;
+    if (bio != null) data['bio'] = bio;
+    if (location != null) data['location'] = location;
+    final res = await _dio.post('/users/profile/update', data: data);
+    return res.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> uploadAvatar(String filePath) async {
+    final formData = FormData.fromMap({
+      'avatar': MultipartFile.fromFileSync(filePath),
+    });
+    final res = await _dio.post('/users/profile/avatar', data: formData);
+    return res.data as Map<String, dynamic>;
+  }
+
   // ===== Messages =====
   Future<List<dynamic>> getConversations() async {
     final res = await _dio.get('/messages/');

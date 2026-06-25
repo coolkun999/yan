@@ -110,6 +110,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await prefs.remove(_sessionKey);
     state = const AuthState(status: AuthStatus.guest);
   }
+
+  void updateUser(User user) {
+    state = state.copyWith(user: user);
+    _saveLocal(user);
+  }
 }
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {

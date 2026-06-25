@@ -1,10 +1,26 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 const { all, get, run } = require('../db');
 const { JWT_SECRET } = require('../config');
 
 const router = express.Router();
+
+const avatarStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const dir = path.join(__dirname, '..', 'uploads', 'avatars');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    cb(null, dir);
+  },
+  filename: function (req, file, cb) {
+    const ext = path.extname(file.originalname) || '.jpg';
+    cb(null, 'avatar_' + req.userId + '_' + Date.now() + ext);
+  }
+});
+const avatarUpload = multer({ storage: avatarStorage, limits: { fileSize: 5 * 1024 * 1024 } });
 
 function optionalAuth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -206,6 +222,14 @@ router.post('/profile/password', requireAuth, (req, res) => {
   const hash = bcrypt.hashSync(new_password, 10);
   run('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.userId]);
   res.json({ ok: true });
+});
+
+// ===== 上传头像 =====
+router.post('/profile/avatar', requireAuth, avatarUpload.single('avatar'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: '请选择图片' });
+  const avatarUrl = '/yan/uploads/avatars/' + req.file.filename;
+  run('UPDATE users SET avatar_url = ? WHERE id = ?', [avatarUrl, req.userId]);
+  res.json({ ok: true, avatar_url: avatarUrl });
 });
 
 module.exports = router;
