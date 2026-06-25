@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../domain/tweet.dart';
@@ -48,6 +49,22 @@ Tweet _toTweet(Map<String, dynamic> p) {
   try { createdAt = DateTime.parse(createdAtStr); } catch (_) { createdAt = DateTime.now(); }
   final handle = p['handle'] as String? ?? '';
   final name = p['name'] as String? ?? '';
+
+  List<TweetMedia>? mediaList;
+  final mediaRaw = p['media'];
+  if (mediaRaw != null && mediaRaw != '[]') {
+    try {
+      final List<dynamic> mediaData = mediaRaw is String ? jsonDecode(mediaRaw) : mediaRaw;
+      mediaList = mediaData.map((m) {
+        var url = m['url'] as String? ?? '';
+        if (url.startsWith('/uploads/')) {
+          url = 'https://www.kunshagj.com/yan$url';
+        }
+        return TweetMedia(url: url, bg: m['bg'] as String?, icon: m['icon'] as String?);
+      }).toList();
+    } catch (_) {}
+  }
+
   return Tweet(
     id: '${p['id']}',
     userId: '${p['user_id'] ?? ''}',
@@ -65,6 +82,7 @@ Tweet _toTweet(Map<String, dynamic> p) {
     liked: p['liked'] == true,
     retweeted: false,
     bookmarked: false,
+    media: mediaList,
   );
 }
 
@@ -140,9 +158,14 @@ class FeedNotifier extends StateNotifier<FeedState> {
     state = state.copyWith(tweets: newTweets);
   }
 
-  Future<void> addTweet(String content) async {
+  Future<void> addTweet(String content, {List<String>? imagePaths, String? location}) async {
     try {
-      final data = await _api.createPost(content);
+      Map<String, dynamic> data;
+      if (imagePaths != null && imagePaths.isNotEmpty) {
+        data = await _api.createPostWithMedia(content, imagePaths, location: location);
+      } else {
+        data = await _api.createPost(content, location: location);
+      }
       final tweet = _toTweet(data);
       state = state.copyWith(tweets: [tweet, ...state.tweets]);
     } catch (_) {}

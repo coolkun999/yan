@@ -376,8 +376,11 @@ class _ComposePageState extends ConsumerState<ComposePage> {
     setState(() => _isPosting = true);
     try {
       var content = _controller.text.trim();
-      if (_location != null) content += '\n📍 $_location';
-      await ref.read(feedProvider.notifier).addTweet(content);
+      await ref.read(feedProvider.notifier).addTweet(
+        content,
+        imagePaths: _selectedImages.isNotEmpty ? _selectedImages : null,
+        location: _location,
+      );
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('发帖失败: $e')));

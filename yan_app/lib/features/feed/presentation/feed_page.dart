@@ -220,6 +220,23 @@ class _TweetCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.text),
                   ),
                 ),
+                // 图片
+                if (tweet.media != null && tweet.media!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(
+                      tweet.media!.first.url ?? '',
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        height: 150,
+                        decoration: BoxDecoration(color: AppColors.bg2, borderRadius: BorderRadius.circular(12)),
+                        child: const Center(child: Icon(Icons.image, color: AppColors.text2, size: 40)),
+                      ),
+                    ),
+                  ),
+                ],
                 // 互动栏
                 const SizedBox(height: 12),
                 Row(

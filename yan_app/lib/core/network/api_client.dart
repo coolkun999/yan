@@ -111,6 +111,16 @@ class ApiClient {
     return res.data as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> createPostWithMedia(String content, List<String> filePaths, {String? location}) async {
+    final formData = FormData.fromMap({
+      if (content.isNotEmpty) 'content': content,
+      if (location != null) 'location': location,
+      'media': filePaths.map((p) => MultipartFile.fromFileSync(p)).toList(),
+    });
+    final res = await _dio.post('/posts/', data: formData);
+    return res.data as Map<String, dynamic>;
+  }
+
   Future<void> deletePost(String id) async {
     await _dio.delete('/posts/$id');
   }
