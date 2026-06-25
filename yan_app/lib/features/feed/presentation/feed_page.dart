@@ -44,9 +44,9 @@ class _FeedPageState extends ConsumerState<FeedPage> {
         title: const Text('言', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.system_update_outlined, color: AppColors.accent),
+          TextButton(
             onPressed: () => context.push('/upgrade'),
+            child: const Text('升级', style: TextStyle(fontSize: 14, color: AppColors.accent)),
           ),
         ],
         bottom: PreferredSize(
