@@ -1,6 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/network/api_client.dart';
 
 class UpgradePage extends ConsumerStatefulWidget {
   const UpgradePage({super.key});
@@ -10,10 +15,15 @@ class UpgradePage extends ConsumerStatefulWidget {
 }
 
 class _UpgradePageState extends ConsumerState<UpgradePage> {
-  bool _isChecking = false;
+  bool _isChecking = true;
   bool _hasUpdate = false;
-  String _currentVersion = '1.2.0';
-  String _latestVersion = '1.2.0';
+  bool _isDownloading = false;
+  double _downloadProgress = 0;
+  String _currentVersion = '1.0.0';
+  String _latestVersion = '1.0.0';
+  String _changelog = '';
+  String _downloadUrl = '';
+  String _error = '';
 
   @override
   void initState() {
@@ -22,13 +32,65 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
   }
 
   Future<void> _checkUpdate() async {
-    setState(() => _isChecking = true);
-    await Future.delayed(const Duration(seconds: 1));
-    setState(() {
-      _isChecking = false;
-      _hasUpdate = false;
-      _latestVersion = '1.2.0';
-    });
+    setState(() { _isChecking = true; _error = ''; });
+    try {
+      final dio = ApiClient.instance.dio;
+      final res = await dio.get('/version');
+      final data = res.data as Map<String, dynamic>;
+      final latestVersion = data['version'] as String? ?? '1.0.0';
+      final latestBuild = data['build'] as int? ?? 1;
+      final url = data['url'] as String? ?? '';
+      final changelog = data['changelog'] as String? ?? '';
+
+      // 比较版本号
+      final currentParts = _currentVersion.split('.').map(int.parse).toList();
+      final latestParts = latestVersion.split('.').map(int.parse).toList();
+      bool needUpdate = false;
+      for (int i = 0; i < 3; i++) {
+        if (latestParts[i] > currentParts[i]) { needUpdate = true; break; }
+        if (latestParts[i] < currentParts[i]) break;
+      }
+
+      setState(() {
+        _isChecking = false;
+        _hasUpdate = needUpdate;
+        _latestVersion = latestVersion;
+        _changelog = changelog;
+        _downloadUrl = url;
+      });
+    } catch (e) {
+      setState(() { _isChecking = false; _error = '检查更新失败: $e'; });
+    }
+  }
+
+  Future<void> _downloadAndInstall() async {
+    if (_downloadUrl.isEmpty) return;
+    setState(() { _isDownloading = true; _downloadProgress = 0; _error = ''; });
+
+    try {
+      final dir = await getExternalStorageDirectory();
+      if (dir == null) throw Exception('无法获取存储目录');
+      final filePath = '${dir.path}/yan-latest.apk';
+      final dio = Dio();
+
+      await dio.download(
+        _downloadUrl.startsWith('http') ? _downloadUrl : 'https://www.kunshagj.com$_downloadUrl',
+        filePath,
+        onReceiveProgress: (received, total) {
+          if (total > 0) setState(() => _downloadProgress = received / total);
+        },
+      );
+
+      setState(() { _isDownloading = false; });
+
+      // 打开 APK 安装
+      final result = await OpenFilex.open(filePath);
+      if (result.type != ResultType.done) {
+        setState(() { _error = '无法打开文件: ${result.message}'; });
+      }
+    } catch (e) {
+      setState(() { _isDownloading = false; _error = '下载失败: $e'; });
+    }
   }
 
   @override
@@ -52,6 +114,7 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
             const SizedBox(height: 24),
             Text('当前版本: v$_currentVersion', style: const TextStyle(fontSize: 16, color: AppColors.text2)),
             const SizedBox(height: 40),
+
             if (_isChecking) ...[
               const CircularProgressIndicator(color: AppColors.accent),
               const SizedBox(height: 16),
@@ -65,27 +128,33 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
                     const Text('发现新版本', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.accent)),
                     const SizedBox(height: 8),
                     Text('v$_latestVersion', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.text)),
+                    if (_changelog.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(_changelog, style: const TextStyle(fontSize: 14, color: AppColors.text2, height: 1.5)),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('请访问 https://www.kunshagj.com/yan/app/downloads/ 下载')),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              if (_isDownloading) ...[
+                LinearProgressIndicator(value: _downloadProgress, backgroundColor: AppColors.bg3, color: AppColors.accent),
+                const SizedBox(height: 8),
+                Text('下载中 ${(_downloadProgress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+              ] else ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _downloadAndInstall,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: const Text('立即更新', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                   ),
-                  child: const Text('立即下载', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                 ),
-              ),
+              ],
             ] else ...[
               const Icon(Icons.check_circle, size: 64, color: AppColors.green),
               const SizedBox(height: 16),
@@ -93,6 +162,12 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
               const SizedBox(height: 8),
               const Text('您当前使用的已经是最新版本', style: TextStyle(fontSize: 14, color: AppColors.text2)),
             ],
+
+            if (_error.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(_error, style: const TextStyle(fontSize: 14, color: Color(0xFFF4212E))),
+            ],
+
             const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
