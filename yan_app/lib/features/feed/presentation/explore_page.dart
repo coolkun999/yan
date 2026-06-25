@@ -1,32 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/yan_widgets.dart';
+import '../../../core/network/api_client.dart';
 
-/// 搜索状态
 class ExploreState {
   final String query;
   final List<TrendingTopic> trending;
-  final List<UserSuggestion> users;
+  final List<Map<String, dynamic>> searchResults;
   final bool isLoading;
 
   const ExploreState({
     this.query = '',
     this.trending = const [],
-    this.users = const [],
+    this.searchResults = const [],
     this.isLoading = false,
   });
 
   ExploreState copyWith({
     String? query,
     List<TrendingTopic>? trending,
-    List<UserSuggestion>? users,
+    List<Map<String, dynamic>>? searchResults,
     bool? isLoading,
   }) {
     return ExploreState(
       query: query ?? this.query,
       trending: trending ?? this.trending,
-      users: users ?? this.users,
+      searchResults: searchResults ?? this.searchResults,
       isLoading: isLoading ?? this.isLoading,
     );
   }
@@ -46,32 +47,14 @@ class TrendingTopic {
   });
 }
 
-class UserSuggestion {
-  final String name;
-  final String handle;
-  final String avatar;
-  final String avatarBg;
-  final String bio;
-  final bool verified;
-  final int followers;
-
-  const UserSuggestion({
-    required this.name,
-    required this.handle,
-    required this.avatar,
-    required this.avatarBg,
-    required this.bio,
-    this.verified = false,
-    required this.followers,
-  });
-}
-
 class ExploreNotifier extends StateNotifier<ExploreState> {
+  final _api = ApiClient.instance;
+
   ExploreNotifier() : super(const ExploreState()) {
-    _loadMockData();
+    _loadTrending();
   }
 
-  void _loadMockData() {
+  void _loadTrending() {
     state = state.copyWith(
       trending: [
         const TrendingTopic(category: '科技', title: '#Flutter', subtitle: '58.3万帖', posts: 583000),
@@ -83,17 +66,22 @@ class ExploreNotifier extends StateNotifier<ExploreState> {
         const TrendingTopic(category: '音乐', title: 'Taylor Swift 新歌', subtitle: '120万帖', posts: 1200000),
         const TrendingTopic(category: '电影', title: '阿凡达3预告', subtitle: '95万帖', posts: 950000),
       ],
-      users: [
-        const UserSuggestion(name: '科技频道', handle: '@technews', avatar: '科', avatarBg: 'linear-gradient(135deg,#667eea,#764ba2)', bio: '每日推送最新科技资讯', verified: true, followers: 1250000),
-        const UserSuggestion(name: '财经观察', handle: '@finance_daily', avatar: '财', avatarBg: 'linear-gradient(135deg,#43e97b,#38f9d7)', bio: '解读财经动态，洞察市场趋势', verified: true, followers: 890000),
-        const UserSuggestion(name: '体育精选', handle: '@sports_center', avatar: '体', avatarBg: 'linear-gradient(135deg,#f093fb,#f5576c)', bio: 'NBA、世界杯、体育资讯全覆盖', verified: false, followers: 567000),
-        const UserSuggestion(name: '娱乐星闻', handle: '@star_news', avatar: '娱', avatarBg: 'linear-gradient(135deg,#4facfe,#00f2fe)', bio: '明星八卦、影视资讯、综艺热点', verified: true, followers: 2340000),
-      ],
     );
   }
 
-  void search(String query) {
+  Future<void> search(String query) async {
     state = state.copyWith(query: query);
+    if (query.trim().isEmpty) {
+      state = state.copyWith(searchResults: [], isLoading: false);
+      return;
+    }
+    state = state.copyWith(isLoading: true);
+    try {
+      final results = await _api.searchUsers(query.trim());
+      state = state.copyWith(searchResults: results.cast<Map<String, dynamic>>(), isLoading: false);
+    } catch (_) {
+      state = state.copyWith(isLoading: false);
+    }
   }
 }
 
@@ -153,29 +141,36 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                 childCount: exploreState.trending.length,
               ),
             ),
-            SliverToBoxAdapter(
-              child: _SectionTitle(title: '推荐关注'),
-            ),
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final user = exploreState.users[index];
-                  return _UserSuggestionItem(user: user);
-                },
-                childCount: exploreState.users.length,
+          ] else if (exploreState.isLoading) ...[
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
               ),
             ),
-          ] else ...[
-            // 搜索结果
+          ] else if (exploreState.searchResults.isEmpty) ...[
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Center(
-                  child: Text(
-                    '搜索: ${exploreState.query}',
-                    style: const TextStyle(color: AppColors.text2, fontSize: 15),
-                  ),
+                  child: Text('未找到 "${exploreState.query}" 相关用户', style: const TextStyle(color: AppColors.text2, fontSize: 15)),
                 ),
+              ),
+            ),
+          ] else ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Text('搜索结果', style: const TextStyle(fontSize: 15, color: AppColors.text2)),
+              ),
+            ),
+            SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final user = exploreState.searchResults[index];
+                  return _SearchResultItem(user: user);
+                },
+                childCount: exploreState.searchResults.length,
               ),
             ),
           ],
@@ -293,77 +288,51 @@ class _TrendingItem extends StatelessWidget {
   }
 }
 
-class _UserSuggestionItem extends StatelessWidget {
-  final UserSuggestion user;
-
-  const _UserSuggestionItem({required this.user});
+class _SearchResultItem extends StatelessWidget {
+  final Map<String, dynamic> user;
+  const _SearchResultItem({required this.user});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          YanAvatar(avatar: user.avatar, avatarBg: user.avatarBg, size: 48, fontSize: 18),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        user.name,
-                        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (user.verified) const Padding(
-                      padding: EdgeInsets.only(left: 4),
-                      child: Icon(Icons.verified, size: 16, color: AppColors.accent),
-                    ),
+    final name = user['name'] as String? ?? '';
+    final handle = user['handle'] as String? ?? '';
+    final bio = user['bio'] as String? ?? '';
+    final avatarBg = user['avatar_bg'] as String? ?? 'linear-gradient(135deg,#667eea,#764ba2)';
+    final verified = (user['verified'] ?? 0) == 1;
+
+    return InkWell(
+      onTap: () => context.push('/profile/$handle'),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            YanAvatar(avatar: name.isNotEmpty ? name.substring(0, 1) : '?', avatarBg: avatarBg, size: 48, fontSize: 18),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text), overflow: TextOverflow.ellipsis)),
+                      if (verified) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.verified, size: 16, color: AppColors.accent)),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(handle.startsWith('@') ? handle : '@$handle', style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+                  if (bio.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(bio, style: const TextStyle(fontSize: 14, color: AppColors.text, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  user.handle,
-                  style: const TextStyle(fontSize: 14, color: AppColors.text2),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  user.bio,
-                  style: const TextStyle(fontSize: 14, color: AppColors.text, height: 1.3),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      formatCount(user.followers) + ' 粉丝',
-                      style: const TextStyle(fontSize: 13, color: AppColors.text2),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.text,
-                        borderRadius: BorderRadius.circular(9999),
-                      ),
-                      child: const Text(
-                        '关注',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.bg),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
