@@ -13,6 +13,7 @@ import 'features/notifications/presentation/notifications_page.dart';
 import 'features/messages/presentation/messages_page.dart';
 import 'features/messages/presentation/chat_detail_page.dart';
 import 'features/settings/presentation/settings_page.dart';
+import 'features/upgrade/presentation/upgrade_page.dart';
 
 /// 底部导航 Shell 页
 class MainShell extends StatefulWidget {
@@ -115,6 +116,10 @@ final routerProvider = GoRouter(
     GoRoute(
       path: '/settings',
       builder: (context, state) => const SettingsPage(),
+    ),
+    GoRoute(
+      path: '/upgrade',
+      builder: (context, state) => const UpgradePage(),
     ),
     ShellRoute(
       builder: (context, state, child) => MainShell(child: child),

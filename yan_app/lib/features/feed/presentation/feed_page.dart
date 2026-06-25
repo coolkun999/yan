@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/yan_widgets.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../auth/presentation/auth_provider.dart';
 import '../domain/tweet.dart';
 import 'feed_provider.dart';
 
@@ -30,7 +31,24 @@ class _FeedPageState extends ConsumerState<FeedPage> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: YanAvatar(
+            avatar: ref.watch(currentUserProvider)?.name.substring(0, 1) ?? '?',
+            avatarBg: ref.watch(currentUserProvider)?.avatarBg ?? 'linear-gradient(135deg,#667eea,#764ba2)',
+            size: 32,
+            fontSize: 14,
+            onTap: () => context.push('/profile'),
+          ),
+        ),
+        title: const Text('言', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.system_update_outlined, color: AppColors.accent),
+            onPressed: () => context.push('/upgrade'),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: _TabBar(
