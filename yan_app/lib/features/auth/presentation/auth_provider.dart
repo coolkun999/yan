@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/network/api_client.dart';
 import '../domain/user.dart';
 
-/// 认证状态
 enum AuthStatus { unknown, loggedIn, guest }
 
 class AuthState {
@@ -34,46 +34,58 @@ class AuthState {
   }
 }
 
-/// 认证 Provider（使用 SharedPreferences 持久化）
 class AuthNotifier extends StateNotifier<AuthState> {
   static const _sessionKey = 'yan_current_user';
-  static const _usersKey = 'yan_auth_users';
+  final _api = ApiClient.instance;
 
   AuthNotifier() : super(const AuthState()) {
-    _loadSession();
+    _init();
   }
 
-  Future<void> _loadSession() async {
+  Future<void> _init() async {
+    final token = await _api.getToken();
+    if (token != null) {
+      try {
+        final data = await _api.getMe();
+        final user = User.fromServerJson(data);
+        state = state.copyWith(status: AuthStatus.loggedIn, user: user);
+        await _saveLocal(user);
+      } catch (_) {
+        await _loadLocal();
+      }
+    } else {
+      await _loadLocal();
+    }
+  }
+
+  Future<void> _loadLocal() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final sessionJson = prefs.getString(_sessionKey);
-      if (sessionJson != null) {
-        final user = User.fromJson(jsonDecode(sessionJson) as Map<String, dynamic>);
+      final json = prefs.getString(_sessionKey);
+      if (json != null) {
+        final user = User.fromJson(jsonDecode(json) as Map<String, dynamic>);
         state = state.copyWith(status: AuthStatus.loggedIn, user: user);
       } else {
         state = state.copyWith(status: AuthStatus.guest);
       }
-    } catch (e) {
+    } catch (_) {
       state = state.copyWith(status: AuthStatus.guest);
     }
+  }
+
+  Future<void> _saveLocal(User user) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_sessionKey, jsonEncode(user.toJson()));
   }
 
   Future<void> loginWithEmail(String email, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final usersJson = prefs.getString(_usersKey);
-      if (usersJson == null) throw Exception('账号未注册，请先注册');
-
-      final users = jsonDecode(usersJson) as Map<String, dynamic>;
-      final userData = users[email] as Map<String, dynamic>?;
-      if (userData == null) throw Exception('账号未注册，请先注册');
-
-      if (userData['password'] != password) throw Exception('密码错误');
-
-      final user = User.fromJson(userData);
-      await prefs.setString(_sessionKey, jsonEncode(user.toJson()));
+      final data = await _api.login(email, password);
+      await _api.setToken(data['token']);
+      final user = User.fromServerJson(data['user']);
       state = state.copyWith(status: AuthStatus.loggedIn, user: user, isLoading: false);
+      await _saveLocal(user);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString().replaceAll('Exception: ', ''));
     }
@@ -82,50 +94,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> registerWithEmail(String email, String password, String name) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final usersJson = prefs.getString(_usersKey);
-      final users = usersJson != null
-        ? jsonDecode(usersJson) as Map<String, dynamic>
-        : <String, dynamic>{};
-
-      if (users.containsKey(email)) throw Exception('该账号已注册');
-
-      final gradients = [
-        'linear-gradient(135deg,#667eea,#764ba2)',
-        'linear-gradient(135deg,#f093fb,#f5576c)',
-        'linear-gradient(135deg,#4facfe,#00f2fe)',
-        'linear-gradient(135deg,#43e97b,#38f9d7)',
-      ];
-      final avatarBg = gradients[DateTime.now().millisecond % gradients.length];
-
-      final user = User(
-        identifier: email,
-        type: 'email',
-        handle: '@${email.split('@').first.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')}',
-        name: name,
-        avatarBg: avatarBg,
-        createdAt: DateTime.now(),
-      );
-
-      users[email] = {
-        ...user.toJson(),
-        'password': password,
-      };
-      await prefs.setString(_usersKey, jsonEncode(users));
-      await prefs.setString(_sessionKey, jsonEncode(user.toJson()));
+      final data = await _api.register(name, email, password);
+      await _api.setToken(data['token']);
+      final user = User.fromServerJson(data['user']);
       state = state.copyWith(status: AuthStatus.loggedIn, user: user, isLoading: false);
+      await _saveLocal(user);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString().replaceAll('Exception: ', ''));
     }
   }
 
   Future<void> logout() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_sessionKey);
-    } finally {
-      state = const AuthState(status: AuthStatus.guest);
-    }
+    await _api.clearToken();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_sessionKey);
+    state = const AuthState(status: AuthStatus.guest);
   }
 }
 

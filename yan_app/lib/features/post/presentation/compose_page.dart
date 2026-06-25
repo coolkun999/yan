@@ -7,7 +7,6 @@ import '../../../core/widgets/yan_widgets.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../auth/presentation/auth_provider.dart';
 import '../../feed/presentation/feed_provider.dart';
-import '../../feed/domain/tweet.dart';
 
 /// 发帖页
 class ComposePage extends ConsumerStatefulWidget {
@@ -264,35 +263,19 @@ class _ComposePageState extends ConsumerState<ComposePage> {
 
   Future<void> _handlePost() async {
     if (!_canPost) return;
-
     setState(() => _isPosting = true);
-
-    final user = ref.read(currentUserProvider);
-    if (user == null) {
-      setState(() => _isPosting = false);
-      return;
+    try {
+      await ref.read(feedProvider.notifier).addTweet(_controller.text.trim());
+      if (mounted) context.pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('发帖失败: $e'), backgroundColor: const Color(0xFFF4212E)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isPosting = false);
     }
-
-    final tweet = Tweet(
-      id: 't_${DateTime.now().millisecondsSinceEpoch}',
-      userId: user.handle,
-      name: user.name,
-      handle: user.handle,
-      verified: user.verified,
-      text: _controller.text.trim(),
-      createdAt: DateTime.now(),
-      avatar: user.name.substring(0, 1),
-      avatarBg: user.avatarBg,
-      likes: 0,
-      retweets: 0,
-      replies: 0,
-      views: '0',
-    );
-
-    ref.read(feedProvider.notifier).addTweet(tweet);
-
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (mounted) context.pop();
   }
 }
 

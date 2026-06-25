@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/yan_widgets.dart';
 import '../domain/tweet.dart';
-import '../../auth/presentation/auth_provider.dart';
 import 'feed_provider.dart';
 
 /// Tweet 详情页
@@ -20,6 +19,12 @@ class TweetDetailPage extends ConsumerStatefulWidget {
 class _TweetDetailPageState extends ConsumerState<TweetDetailPage> {
   final _replyController = TextEditingController();
   final _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => ref.read(feedProvider.notifier).loadReplies(widget.tweetId));
+  }
 
   @override
   void dispose() {
@@ -70,27 +75,7 @@ class _TweetDetailPageState extends ConsumerState<TweetDetailPage> {
 
   void _handleReply(Tweet? parentTweet) {
     if (_replyController.text.trim().isEmpty || parentTweet == null) return;
-
-    final user = ref.read(currentUserProvider);
-    if (user == null) return;
-
-    final reply = Tweet(
-      id: 'reply_${DateTime.now().millisecondsSinceEpoch}',
-      userId: user.handle,
-      name: user.name,
-      handle: user.handle,
-      verified: user.verified,
-      text: _replyController.text.trim(),
-      createdAt: DateTime.now(),
-      avatar: user.name.substring(0, 1),
-      avatarBg: user.avatarBg,
-      likes: 0,
-      retweets: 0,
-      replies: 0,
-      views: '0',
-    );
-
-    ref.read(feedProvider.notifier).addReply(widget.tweetId, reply);
+    ref.read(feedProvider.notifier).addReply(widget.tweetId, _replyController.text.trim());
     _replyController.clear();
     _focusNode.unfocus();
   }

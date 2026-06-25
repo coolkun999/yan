@@ -120,4 +120,25 @@ class User {
       ? json['createdAt'] as DateTime
       : DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int),
   );
+
+  factory User.fromServerJson(Map<String, dynamic> json) {
+    final handle = json['handle'] as String? ?? '';
+    final createdAtStr = json['created_at'] as String? ?? '';
+    DateTime createdAt;
+    try { createdAt = DateTime.parse(createdAtStr); } catch (_) { createdAt = DateTime.now(); }
+    return User(
+      identifier: json['email'] as String? ?? '',
+      type: 'email',
+      handle: handle.startsWith('@') ? handle : '@$handle',
+      name: json['name'] as String? ?? '',
+      bio: json['bio'] as String? ?? '',
+      location: json['location'] as String? ?? '',
+      avatarBg: json['avatar_bg'] as String? ?? 'linear-gradient(135deg,#667eea,#764ba2)',
+      verified: (json['verified'] ?? 0) == 1,
+      followers: json['followers'] as int? ?? 0,
+      following: json['following'] as int? ?? 0,
+      posts: json['posts'] as int? ?? 0,
+      createdAt: createdAt,
+    );
+  }
 }
