@@ -177,7 +177,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     );
   }
 
-  void _handleRegister(BuildContext context) {
+  Future<void> _handleRegister(BuildContext context) async {
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -214,7 +214,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       return;
     }
 
-    ref.read(authProvider.notifier).registerWithEmail(email, password, name);
-    context.go('/home');
+    await ref.read(authProvider.notifier).registerWithEmail(email, password, name);
+    final authState = ref.read(authProvider);
+    if (authState.status == AuthStatus.loggedIn && mounted) {
+      context.go('/home');
+    }
   }
 }

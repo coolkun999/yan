@@ -99,7 +99,14 @@ class _FeedPageState extends ConsumerState<FeedPage> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/compose'),
+        onPressed: () {
+          final user = ref.read(currentUserProvider);
+          if (user != null) {
+            context.push('/compose');
+          } else {
+            context.push('/login');
+          }
+        },
         backgroundColor: AppColors.accent,
         child: const Icon(Icons.add, color: AppColors.bg),
       ),

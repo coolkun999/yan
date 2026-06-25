@@ -5,8 +5,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import 'auth_provider.dart';
 
-enum AuthStatus { unknown, loggedIn, guest }
-
 /// 邮箱登录页
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -145,13 +143,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  void _handleLogin(BuildContext context) {
+  Future<void> _handleLogin(BuildContext context) async {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     if (email.isEmpty || password.isEmpty) return;
-    ref.read(authProvider.notifier).loginWithEmail(email, password);
+    await ref.read(authProvider.notifier).loginWithEmail(email, password);
     final authState = ref.read(authProvider);
-    if (authState.status == AuthStatus.loggedIn) {
+    if (authState.status == AuthStatus.loggedIn && mounted) {
       context.go('/home');
     }
   }
