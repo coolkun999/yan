@@ -48,13 +48,13 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           icon: const Icon(Icons.close, color: AppColors.text),
           onPressed: () => context.pop(),
         ),
-        title: const Text('编辑资料', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        title: const Text('编辑资料', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
         actions: [
           Container(
             margin: const EdgeInsets.only(right: 8),
             child: TextButton(
               onPressed: _saveProfile,
-              child: const Text('保存', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+              child: const Text('保存', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.text)),
             ),
           ),
         ],

@@ -161,7 +161,7 @@ class MessagesPage extends ConsumerWidget {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('消息', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        title: const Text('消息', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_square, color: AppColors.text, size: 22),
@@ -228,7 +228,7 @@ class _ConversationItem extends StatelessWidget {
                       Text(
                         conversation.name,
                         style: TextStyle(
-                          fontWeight: conversation.unread > 0 ? FontWeight.w800 : FontWeight.w600,
+                          fontWeight: conversation.unread > 0 ? FontWeight.w600 : FontWeight.w600,
                           fontSize: 16,
                           color: AppColors.text,
                         ),
@@ -270,7 +270,7 @@ class _ConversationItem extends StatelessWidget {
                           ),
                           child: Text(
                             '${conversation.unread}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.bg),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.bg),
                           ),
                         ),
                     ],

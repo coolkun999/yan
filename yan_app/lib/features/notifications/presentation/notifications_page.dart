@@ -162,12 +162,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('通知', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        title: const Text('通知', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
         actions: [
           if (notifState.hasUnread)
             TextButton(
               onPressed: () => ref.read(notificationsProvider.notifier).markAllRead(),
-              child: const Text('全部已读', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              child: const Text('全部已读', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
             ),
         ],
         bottom: PreferredSize(
@@ -216,7 +216,7 @@ class _Tab extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: isActive ? FontWeight.w500 : FontWeight.w500,
                   color: isActive ? AppColors.text : AppColors.text2,
                 ),
               ),
@@ -302,7 +302,7 @@ class _NotifItem extends StatelessWidget {
                   children: [
                     YanAvatar(avatar: notif.avatar, avatarBg: notif.avatarBg, size: 24, fontSize: 12),
                     const SizedBox(width: 6),
-                    Text(notif.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.text)),
+                    Text(notif.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14, color: AppColors.text)),
                     if (notif.type == NotifType.follow) ...[
                       const SizedBox(width: 4),
                       const Text('开始关注你', style: TextStyle(fontSize: 14, color: AppColors.text2)),

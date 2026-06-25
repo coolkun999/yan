@@ -62,7 +62,7 @@ class YanAvatar extends StatelessWidget {
       style: TextStyle(
         color: Colors.white,
         fontSize: fontSize,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w500,
       ),
     );
   }

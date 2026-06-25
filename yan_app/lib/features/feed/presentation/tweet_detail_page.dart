@@ -46,7 +46,7 @@ class _TweetDetailPageState extends ConsumerState<TweetDetailPage> {
           icon: const Icon(Icons.arrow_back, color: AppColors.text),
           onPressed: () => context.pop(),
         ),
-        title: const Text('推文', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        title: const Text('推文', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
       ),
       body: Column(
         children: [
@@ -105,7 +105,7 @@ class _TweetDetail extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Text(tweet.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.text)),
+                        Text(tweet.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16, color: AppColors.text)),
                         if (tweet.verified) const Padding(
                           padding: EdgeInsets.only(left: 4),
                           child: Icon(Icons.verified, size: 18, color: AppColors.accent),
@@ -174,7 +174,7 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text('$count', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: active ? color : AppColors.text)),
+        Text('$count', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14, color: active ? color : AppColors.text)),
         const SizedBox(width: 4),
         Text(label, style: const TextStyle(fontSize: 14, color: AppColors.text2)),
       ],
@@ -288,7 +288,7 @@ class _ReplyItem extends ConsumerWidget {
                   children: [
                     YanAvatar(avatar: reply.avatar, avatarBg: reply.avatarBg, size: 36, fontSize: 14),
                     const SizedBox(width: 8),
-                    Text(reply.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.text)),
+                    Text(reply.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14, color: AppColors.text)),
                     if (reply.verified) const Padding(
                       padding: EdgeInsets.only(left: 2),
                       child: Icon(Icons.verified, size: 14, color: AppColors.accent),

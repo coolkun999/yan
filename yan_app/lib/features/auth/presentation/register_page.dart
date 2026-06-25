@@ -53,7 +53,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 '创建账号',
                 style: TextStyle(
                   fontSize: 28,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.text,
                 ),
               ),
@@ -131,7 +131,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('注册', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      : const Text('注册', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                 ),
               ),
               const SizedBox(height: 24),

@@ -142,7 +142,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
             children: [
               Row(
                 children: [
-                  Text(user.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.text)),
+                  Text(user.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.text)),
                   if (user.verified)
                     const Padding(
                       padding: EdgeInsets.only(left: 4),
@@ -196,7 +196,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         ),
-        child: const Text('编辑资料', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        child: const Text('编辑资料', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
       );
     }
 
@@ -211,7 +211,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       ),
-      child: Text(isFollowing ? '正在关注' : '关注', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+      child: Text(isFollowing ? '正在关注' : '关注', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
     );
   }
 
@@ -289,7 +289,7 @@ class _StatText extends StatelessWidget {
           '$count',
           style: TextStyle(
             fontSize: 14,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+            fontWeight: bold ? FontWeight.w500 : FontWeight.w400,
             color: AppColors.text,
           ),
         ),
@@ -328,7 +328,7 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
       child: InkWell(
         onTap: () => onTabChanged(tab),
         child: Center(
-          child: Text(label, style: TextStyle(fontSize: 15, fontWeight: isActive ? FontWeight.w700 : FontWeight.w500, color: isActive ? AppColors.text : AppColors.text2)),
+          child: Text(label, style: TextStyle(fontSize: 15, fontWeight: isActive ? FontWeight.w500 : FontWeight.w500, color: isActive ? AppColors.text : AppColors.text2)),
         ),
       ),
     );
@@ -376,7 +376,7 @@ class _TweetCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(tweet.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.text)),
+                    Text(tweet.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text)),
                     if (tweet.verified) const Padding(padding: EdgeInsets.only(left: 2), child: Icon(Icons.verified, size: 16, color: AppColors.accent)),
                     Text(' ${tweet.handle} · ${formatTime(tweet.createdAt)}', style: const TextStyle(fontSize: 15, color: AppColors.text2)),
                   ],

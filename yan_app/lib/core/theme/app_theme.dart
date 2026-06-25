@@ -21,10 +21,10 @@ class AppTheme {
       titleTextStyle: TextStyle(
         color: AppColors.text,
         fontSize: 20,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w600,
       ),
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: AppColors.bg2,
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -37,17 +37,17 @@ class AppTheme {
       thickness: 1,
     ),
     textTheme: const TextTheme(
-      headlineLarge: TextStyle(color: AppColors.text, fontWeight: FontWeight.w800, fontSize: 28),
-      headlineMedium: TextStyle(color: AppColors.text, fontWeight: FontWeight.w800, fontSize: 24),
-      titleLarge: TextStyle(color: AppColors.text, fontWeight: FontWeight.w800, fontSize: 20),
-      titleMedium: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700, fontSize: 17),
+      headlineLarge: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600, fontSize: 28),
+      headlineMedium: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600, fontSize: 24),
+      titleLarge: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600, fontSize: 20),
+      titleMedium: TextStyle(color: AppColors.text, fontWeight: FontWeight.w500, fontSize: 17),
       bodyLarge: TextStyle(color: AppColors.text, fontSize: 15, height: 1.5),
       bodyMedium: TextStyle(color: AppColors.text, fontSize: 15),
       bodySmall: TextStyle(color: AppColors.text2, fontSize: 13),
-      labelLarge: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700, fontSize: 15),
+      labelLarge: TextStyle(color: AppColors.text, fontWeight: FontWeight.w500, fontSize: 15),
     ),
     iconTheme: const IconThemeData(color: AppColors.text),
-    tabBarTheme: const TabBarTheme(
+    tabBarTheme: const TabBarThemeData(
       labelColor: AppColors.accent,
       unselectedLabelColor: AppColors.text2,
       indicatorColor: AppColors.accent,
@@ -81,7 +81,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(9999),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -92,13 +92,13 @@ class AppTheme {
           borderRadius: BorderRadius.circular(9999),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.accent,
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -121,7 +121,7 @@ class AppTheme {
       backgroundColor: AppColors.lightBg,
       foregroundColor: AppColors.lightText,
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: AppColors.lightBg2,
       elevation: 0,
       shape: RoundedRectangleBorder(

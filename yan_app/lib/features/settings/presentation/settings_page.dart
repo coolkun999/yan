@@ -39,7 +39,7 @@ class SettingsPage extends ConsumerWidget {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('设置', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        title: const Text('设置', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
       ),
       body: ListView(
         children: [
@@ -94,7 +94,7 @@ class SettingsPage extends ConsumerWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
-              child: const Text('退出登录', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              child: const Text('退出登录', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             ),
           ),
           const SizedBox(height: 32),
@@ -135,7 +135,7 @@ class SettingsPage extends ConsumerWidget {
         backgroundColor: AppColors.bg2,
         title: const Row(
           children: [
-            Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.accent)),
+            Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.accent)),
             SizedBox(width: 8),
             Text('v1.0.0', style: TextStyle(fontSize: 16, color: AppColors.text2)),
           ],
@@ -173,7 +173,7 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text2, letterSpacing: 1),
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.text2, letterSpacing: 1),
       ),
     );
   }

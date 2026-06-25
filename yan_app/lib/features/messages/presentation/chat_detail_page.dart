@@ -77,7 +77,7 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(conversation.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+                Text(conversation.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.text)),
                 Text(
                   conversation.online ? '在线' : '离线',
                   style: TextStyle(fontSize: 12, color: conversation.online ? const Color(0xFF43A047) : AppColors.text2),

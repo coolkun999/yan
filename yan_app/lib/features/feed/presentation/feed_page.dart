@@ -30,7 +30,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+        title: const Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: _TabBar(
@@ -118,7 +118,7 @@ class _Tab extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isActive ? FontWeight.w500 : FontWeight.w500,
                 color: isActive ? AppColors.text : AppColors.text2,
               ),
             ),
@@ -173,7 +173,7 @@ class _TweetCard extends StatelessWidget {
                       child: Text(
                         tweet.name,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           fontSize: 15,
                           color: AppColors.text,
                         ),

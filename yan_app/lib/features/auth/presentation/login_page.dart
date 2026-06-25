@@ -50,7 +50,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 '登录言',
                 style: TextStyle(
                   fontSize: 28,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.text,
                 ),
               ),

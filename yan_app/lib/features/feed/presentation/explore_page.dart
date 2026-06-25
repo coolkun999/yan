@@ -242,7 +242,7 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Text(
         title,
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.text),
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.text),
       ),
     );
   }
@@ -272,7 +272,7 @@ class _TrendingItem extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               topic.title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.text),
             ),
             if (topic.subtitle != null) ...[
               const SizedBox(height: 2),
@@ -319,7 +319,7 @@ class _UserSuggestionItem extends StatelessWidget {
                     Flexible(
                       child: Text(
                         user.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.text),
+                        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -355,7 +355,7 @@ class _UserSuggestionItem extends StatelessWidget {
                       ),
                       child: const Text(
                         '关注',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.bg),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.bg),
                       ),
                     ),
                   ],
