@@ -49,6 +49,12 @@ Tweet _toTweet(Map<String, dynamic> p) {
   try { createdAt = DateTime.parse(createdAtStr + 'Z').toLocal(); } catch (_) { createdAt = DateTime.now(); }
   final handle = p['handle'] as String? ?? '';
   final name = p['name'] as String? ?? '';
+  final avatarBg = p['avatar_bg'] as String? ?? 'linear-gradient(135deg,#667eea,#764ba2)';
+
+  var avatarUrl = p['avatar_url'] as String? ?? '';
+  if (avatarUrl.startsWith('/yan/uploads/')) {
+    avatarUrl = 'https://www.kunshagj.com$avatarUrl';
+  }
 
   List<TweetMedia>? mediaList;
   final mediaRaw = p['media'];
@@ -73,8 +79,8 @@ Tweet _toTweet(Map<String, dynamic> p) {
     verified: (p['verified'] ?? 0) == 1,
     text: p['content'] as String? ?? '',
     createdAt: createdAt,
-    avatar: name.isNotEmpty ? name.substring(0, 1) : '?',
-    avatarBg: p['avatar_bg'] as String? ?? 'linear-gradient(135deg,#667eea,#764ba2)',
+    avatar: avatarUrl.isNotEmpty ? avatarUrl : (name.isNotEmpty ? name.substring(0, 1) : '?'),
+    avatarBg: avatarBg,
     likes: p['likes_count'] as int? ?? 0,
     retweets: p['retweets_count'] as int? ?? 0,
     replies: p['replies_count'] as int? ?? 0,
