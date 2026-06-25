@@ -68,6 +68,24 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
                   ],
                 ),
               ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('请访问 https://www.kunshagj.com/yan/app/downloads/ 下载')),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('立即下载', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                ),
+              ),
             ] else ...[
               const Icon(Icons.check_circle, size: 64, color: AppColors.green),
               const SizedBox(height: 16),

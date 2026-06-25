@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/yan_widgets.dart';
 import '../../../core/constants/app_constants.dart';
@@ -225,11 +226,16 @@ class _TweetCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      tweet.media!.first.url ?? '',
+                    child: CachedNetworkImage(
+                      imageUrl: tweet.media!.first.url ?? '',
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
+                      placeholder: (_, __) => Container(
+                        height: 150,
+                        color: AppColors.bg2,
+                        child: const Center(child: CircularProgressIndicator(color: AppColors.accent, strokeWidth: 2)),
+                      ),
+                      errorWidget: (_, __, ___) => Container(
                         height: 150,
                         decoration: BoxDecoration(color: AppColors.bg2, borderRadius: BorderRadius.circular(12)),
                         child: const Center(child: Icon(Icons.image, color: AppColors.text2, size: 40)),

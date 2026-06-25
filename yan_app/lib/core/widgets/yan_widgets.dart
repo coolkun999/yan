@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../theme/app_colors.dart';
 import '../constants/app_constants.dart';
 
@@ -26,12 +27,12 @@ class YanAvatar extends StatelessWidget {
 
     Widget child;
     if (isUrl) {
-      child = Image.network(
-        avatar!,
+      child = CachedNetworkImage(
+        imageUrl: avatar!,
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _buildTextAvatar(),
+        errorWidget: (_, __, ___) => _buildTextAvatar(),
       );
     } else {
       child = _buildTextAvatar();
