@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/network/api_client.dart';
 
@@ -19,8 +20,8 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
   bool _hasUpdate = false;
   bool _isDownloading = false;
   double _downloadProgress = 0;
-  String _currentVersion = '2.0.0';
-  String _latestVersion = '1.0.0';
+  String _currentVersion = '';
+  String _latestVersion = '';
   String _changelog = '';
   String _downloadUrl = '';
   String _error = '';
@@ -28,6 +29,12 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
   @override
   void initState() {
     super.initState();
+    _initVersion();
+  }
+
+  Future<void> _initVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    setState(() => _currentVersion = info.version);
     _checkUpdate();
   }
 
