@@ -19,7 +19,7 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
   bool _hasUpdate = false;
   bool _isDownloading = false;
   double _downloadProgress = 0;
-  String _currentVersion = '1.0.0';
+  String _currentVersion = '2.0.0';
   String _latestVersion = '1.0.0';
   String _changelog = '';
   String _downloadUrl = '';
