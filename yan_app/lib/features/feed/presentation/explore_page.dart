@@ -126,72 +126,54 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      body: CustomScrollView(
-        slivers: [
-          // 搜索框
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: _SearchBar(
-                controller: _searchController,
-                focusNode: _focusNode,
-                onChanged: (q) => ref.read(exploreProvider.notifier).search(q),
-              ),
+      body: Column(
+        children: [
+          // 固定搜索框
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: _SearchBar(
+              controller: _searchController,
+              focusNode: _focusNode,
+              onChanged: (q) => ref.read(exploreProvider.notifier).search(q),
             ),
           ),
-          // 趋势话题
-          if (exploreState.query.isEmpty) ...[
-            SliverToBoxAdapter(
-              child: _SectionTitle(title: '热门话题'),
-            ),
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final topic = exploreState.trending[index];
-                  return _TrendingItem(
-                    topic: topic,
-                    onTap: () {
-                      _searchController.text = topic.title;
-                      ref.read(exploreProvider.notifier).search(topic.title);
+          // 可滚动内容
+          Expanded(
+            child: exploreState.query.isEmpty
+                ? ListView.builder(
+                    itemCount: exploreState.trending.length + 1,
+                    itemBuilder: (context, index) {
+                      if (index == 0) return _SectionTitle(title: '热门话题');
+                      final topic = exploreState.trending[index - 1];
+                      return _TrendingItem(
+                        topic: topic,
+                        onTap: () {
+                          _searchController.text = topic.title;
+                          ref.read(exploreProvider.notifier).search(topic.title);
+                        },
+                      );
                     },
-                  );
-                },
-                childCount: exploreState.trending.length,
-              ),
-            ),
-          ] else if (exploreState.isLoading) ...[
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator(color: AppColors.accent)),
-              ),
-            ),
-          ] else if (exploreState.searchResults.isEmpty) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(
-                  child: Text('未找到 "${exploreState.query}" 相关用户', style: const TextStyle(color: AppColors.text2, fontSize: 15)),
-                ),
-              ),
-            ),
-          ] else ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Text('搜索结果', style: const TextStyle(fontSize: 15, color: AppColors.text2)),
-              ),
-            ),
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final user = exploreState.searchResults[index];
-                  return _SearchResultItem(user: user);
-                },
-                childCount: exploreState.searchResults.length,
-              ),
-            ),
-          ],
+                  )
+                : exploreState.isLoading
+                    ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
+                    : exploreState.searchResults.isEmpty
+                        ? Center(
+                            child: Text('未找到 "${exploreState.query}" 相关用户', style: const TextStyle(color: AppColors.text2, fontSize: 15)),
+                          )
+                        : ListView.builder(
+                            itemCount: exploreState.searchResults.length + 1,
+                            itemBuilder: (context, index) {
+                              if (index == 0) {
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                                  child: Text('搜索结果', style: const TextStyle(fontSize: 15, color: AppColors.text2)),
+                                );
+                              }
+                              final user = exploreState.searchResults[index - 1];
+                              return _SearchResultItem(user: user);
+                            },
+                          ),
+          ),
         ],
       ),
     );

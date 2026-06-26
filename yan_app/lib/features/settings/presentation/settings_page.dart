@@ -10,6 +10,14 @@ class SettingsState {
 
   const SettingsState({this.theme = 'dark'});
 
+  ThemeMode get themeMode {
+    switch (theme) {
+      case 'light': return ThemeMode.light;
+      case 'dim': return ThemeMode.dark;
+      default: return ThemeMode.dark;
+    }
+  }
+
   SettingsState copyWith({String? theme}) {
     return SettingsState(theme: theme ?? this.theme);
   }
@@ -135,9 +143,9 @@ class SettingsPage extends ConsumerWidget {
         backgroundColor: AppColors.bg2,
         title: const Row(
           children: [
-            Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.accent)),
+            Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.accent)),
             SizedBox(width: 8),
-            Text('v1.0.0', style: TextStyle(fontSize: 16, color: AppColors.text2)),
+            Text('v2.0.0', style: TextStyle(fontSize: 16, color: AppColors.text2)),
           ],
         ),
         content: const Column(
@@ -164,7 +172,6 @@ class SettingsPage extends ConsumerWidget {
 
 class _SectionHeader extends StatelessWidget {
   final String title;
-
   const _SectionHeader({required this.title});
 
   @override
@@ -173,7 +180,7 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.text2, letterSpacing: 1),
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text2, letterSpacing: 1),
       ),
     );
   }
