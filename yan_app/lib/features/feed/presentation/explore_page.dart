@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,9 +50,16 @@ class TrendingTopic {
 
 class ExploreNotifier extends StateNotifier<ExploreState> {
   final _api = ApiClient.instance;
+  Timer? _debounce;
 
   ExploreNotifier() : super(const ExploreState()) {
     _loadTrending();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
   }
 
   void _loadTrending() {
@@ -72,16 +80,20 @@ class ExploreNotifier extends StateNotifier<ExploreState> {
   Future<void> search(String query) async {
     state = state.copyWith(query: query);
     if (query.trim().isEmpty) {
+      _debounce?.cancel();
       state = state.copyWith(searchResults: [], isLoading: false);
       return;
     }
-    state = state.copyWith(isLoading: true);
-    try {
-      final results = await _api.searchUsers(query.trim());
-      state = state.copyWith(searchResults: results.cast<Map<String, dynamic>>(), isLoading: false);
-    } catch (_) {
-      state = state.copyWith(isLoading: false);
-    }
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () async {
+      state = state.copyWith(isLoading: true);
+      try {
+        final results = await _api.searchUsers(query.trim());
+        state = state.copyWith(searchResults: results.cast<Map<String, dynamic>>(), isLoading: false);
+      } catch (_) {
+        state = state.copyWith(isLoading: false);
+      }
+    });
   }
 }
 

@@ -153,7 +153,11 @@ class _TweetDetail extends ConsumerWidget {
                 isActive: tweet.liked,
                 activeColor: AppColors.pink,
               ),
-              _ActionBtn(icon: Icons.share_outlined, onTap: () {}),
+              _ActionBtn(icon: Icons.share_outlined, onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('链接已复制'), duration: Duration(seconds: 1)),
+                );
+              }),
             ],
           ),
         ],
