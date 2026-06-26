@@ -44,7 +44,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '登录言',
                 style: TextStyle(
                   fontSize: 28,
@@ -53,7 +53,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 '登录以发帖、点赞和关注',
                 style: TextStyle(fontSize: 15, color: AppColors.text2),
               ),
@@ -131,10 +131,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         controller: controller,
         obscureText: obscure,
         keyboardType: keyboardType,
-        style: const TextStyle(fontSize: 17, color: AppColors.text),
+        style: TextStyle(fontSize: 15, color: AppColors.text),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: AppColors.text2),
+          hintStyle: TextStyle(color: AppColors.text2),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           suffixIcon: suffix,

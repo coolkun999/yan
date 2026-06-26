@@ -87,8 +87,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        leading: IconButton(icon: const Icon(Icons.close, color: AppColors.text), onPressed: () => context.pop()),
-        title: const Text('编辑资料', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
+        leading: IconButton(icon: Icon(Icons.close, color: AppColors.text), onPressed: () => context.pop()),
+        title: const Text('编辑资料', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -96,7 +96,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               onPressed: _isSaving ? null : _saveProfile,
               child: _isSaving
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))
-                  : const Text('保存', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.text)),
+                  : Text('保存', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.text)),
             ),
           ),
         ],
@@ -130,9 +130,9 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           const Center(child: Text('点击修改头像', style: TextStyle(fontSize: 13, color: AppColors.accent))),
           const SizedBox(height: 24),
           _InputField(label: '名字', controller: _nameController, maxLength: 50),
-          const Divider(color: AppColors.border, height: 1),
+          Divider(color: AppColors.border, height: 1),
           _InputField(label: '简介', controller: _bioController, maxLength: 160, maxLines: 3),
-          const Divider(color: AppColors.border, height: 1),
+          Divider(color: AppColors.border, height: 1),
           _InputField(label: '位置', controller: _locationController, maxLength: 100),
         ],
       ),
@@ -155,13 +155,13 @@ class _InputField extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+          Text(label, style: TextStyle(fontSize: 14, color: AppColors.text2)),
           const SizedBox(height: 8),
           TextField(
             controller: controller,
             maxLength: maxLength,
             maxLines: maxLines,
-            style: const TextStyle(fontSize: 17, color: AppColors.text),
+            style: TextStyle(fontSize: 15, color: AppColors.text),
             decoration: const InputDecoration(border: InputBorder.none, counterText: '', contentPadding: EdgeInsets.zero),
           ),
         ],

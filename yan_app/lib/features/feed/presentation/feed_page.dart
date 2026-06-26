@@ -53,7 +53,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
             },
           ),
         ),
-        title: const Text('言', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        title: const Text('言', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
         centerTitle: true,
         actions: [
           TextButton(
@@ -80,11 +80,11 @@ class _FeedPageState extends ConsumerState<FeedPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline, size: 48, color: AppColors.text2),
+                        Icon(Icons.error_outline, size: 48, color: AppColors.text2),
                         const SizedBox(height: 16),
-                        Text('加载失败', style: const TextStyle(fontSize: 16, color: AppColors.text)),
+                        Text('加载失败', style: TextStyle(fontSize: 15, color: AppColors.text)),
                         const SizedBox(height: 8),
-                        Text(feedState.error!, style: const TextStyle(fontSize: 13, color: AppColors.text2), textAlign: TextAlign.center),
+                        Text(feedState.error!, style: TextStyle(fontSize: 13, color: AppColors.text2), textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: () => ref.read(feedProvider.notifier).loadFeed(refresh: true),
@@ -94,7 +94,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
                     ),
                   )
                 : feedState.tweets.isEmpty
-                    ? const Center(child: Text('暂无帖子', style: TextStyle(fontSize: 16, color: AppColors.text2)))
+                    ? Center(child: Text('暂无帖子', style: TextStyle(fontSize: 15, color: AppColors.text2)))
                     : ListView.builder(
                         itemCount: feedState.tweets.length + (feedState.hasMore ? 1 : 0),
                         itemBuilder: (context, index) {
@@ -129,7 +129,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
           }
         },
         backgroundColor: AppColors.accent,
-        child: const Icon(Icons.add, color: AppColors.bg),
+        child: Icon(Icons.add, color: AppColors.bg),
       ),
     );
   }
@@ -144,7 +144,7 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
@@ -205,7 +205,7 @@ class _TweetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
       ),
       child: Row(
@@ -216,7 +216,7 @@ class _TweetCard extends StatelessWidget {
             avatar: tweet.avatar,
             avatarBg: tweet.avatarBg,
             size: 40,
-            fontSize: 16,
+            fontSize: 15,
           ),
           const SizedBox(width: 12),
           // 内容
@@ -230,7 +230,7 @@ class _TweetCard extends StatelessWidget {
                     Flexible(
                       child: Text(
                         tweet.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w500,
                           fontSize: 15,
                           color: AppColors.text,
@@ -246,7 +246,7 @@ class _TweetCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       '${tweet.handle} · ${formatTime(tweet.createdAt)}',
-                      style: const TextStyle(fontSize: 15, color: AppColors.text2),
+                      style: TextStyle(fontSize: 15, color: AppColors.text2),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -257,7 +257,7 @@ class _TweetCard extends StatelessWidget {
                   onTap: () => context.push('/tweet/${tweet.id}'),
                   child: Text(
                     tweet.text,
-                    style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.text),
+                    style: TextStyle(fontSize: 15, height: 1.5, color: AppColors.text),
                   ),
                 ),
                 // 图片
@@ -277,7 +277,7 @@ class _TweetCard extends StatelessWidget {
                       errorWidget: (_, __, ___) => Container(
                         height: 150,
                         decoration: BoxDecoration(color: AppColors.bg2, borderRadius: BorderRadius.circular(12)),
-                        child: const Center(child: Icon(Icons.image, color: AppColors.text2, size: 40)),
+                        child: Center(child: Icon(Icons.image, color: AppColors.text2, size: 40)),
                       ),
                     ),
                   ),

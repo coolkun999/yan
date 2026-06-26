@@ -105,7 +105,7 @@ class NotificationsPage extends ConsumerWidget {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('通知', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        title: const Text('通知', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
         actions: [
           TextButton(
             onPressed: () => ref.read(notificationsProvider.notifier).markAllRead(),
@@ -116,7 +116,7 @@ class NotificationsPage extends ConsumerWidget {
       body: state.isLoading && state.notifications.isEmpty
           ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
           : state.notifications.isEmpty
-              ? const Center(child: Text('暂无通知', style: TextStyle(color: AppColors.text2, fontSize: 16)))
+              ? Center(child: Text('暂无通知', style: TextStyle(color: AppColors.text2, fontSize: 16)))
               : RefreshIndicator(
                   onRefresh: () => ref.read(notificationsProvider.notifier).loadNotifications(),
                   child: ListView.builder(
@@ -146,7 +146,7 @@ class _NotificationItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: notification.isRead ? null : AppColors.bg2,
-          border: const Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
+          border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,8 +165,8 @@ class _NotificationItem extends StatelessWidget {
                         child: RichText(
                           text: TextSpan(
                             children: [
-                              TextSpan(text: notification.fromName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.text)),
-                              TextSpan(text: ' $text', style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+                              TextSpan(text: notification.fromName, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.text)),
+                              TextSpan(text: ' $text', style: TextStyle(fontSize: 14, color: AppColors.text2)),
                             ],
                           ),
                         ),
@@ -175,7 +175,7 @@ class _NotificationItem extends StatelessWidget {
                   ),
                   if (notification.content.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(notification.content, style: const TextStyle(fontSize: 13, color: AppColors.text2), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(notification.content, style: TextStyle(fontSize: 13, color: AppColors.text2), maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                 ],
               ),

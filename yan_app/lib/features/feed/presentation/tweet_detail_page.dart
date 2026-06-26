@@ -43,22 +43,22 @@ class _TweetDetailPageState extends ConsumerState<TweetDetailPage> {
       appBar: AppBar(
         backgroundColor: AppColors.bg,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.text),
+          icon: Icon(Icons.arrow_back, color: AppColors.text),
           onPressed: () => context.pop(),
         ),
-        title: const Text('推文', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
+        title: const Text('推文', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
       ),
       body: Column(
         children: [
           Expanded(
             child: tweet == null
-                ? const Center(child: Text('推文不存在', style: TextStyle(color: AppColors.text2)))
+                ? Center(child: Text('推文不存在', style: TextStyle(color: AppColors.text2)))
                 : ListView(
                     children: [
                       _TweetDetail(tweet: tweet, tweetId: widget.tweetId),
-                      const Divider(color: AppColors.border, height: 1),
+                      Divider(color: AppColors.border, height: 1),
                       _ReplyStats(count: tweet.replies),
-                      const Divider(color: AppColors.border, height: 1),
+                      Divider(color: AppColors.border, height: 1),
                       _ReplyThread(tweetId: widget.tweetId),
                     ],
                   ),
@@ -105,14 +105,14 @@ class _TweetDetail extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Text(tweet.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16, color: AppColors.text)),
+                        Text(tweet.name, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text)),
                         if (tweet.verified) const Padding(
                           padding: EdgeInsets.only(left: 4),
                           child: Icon(Icons.verified, size: 18, color: AppColors.accent),
                         ),
                       ],
                     ),
-                    Text(tweet.handle, style: const TextStyle(fontSize: 15, color: AppColors.text2)),
+                    Text(tweet.handle, style: TextStyle(fontSize: 15, color: AppColors.text2)),
                   ],
                 ),
               ),
@@ -120,10 +120,10 @@ class _TweetDetail extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           // 正文
-          Text(tweet.text, style: const TextStyle(fontSize: 17, height: 1.5, color: AppColors.text)),
+          Text(tweet.text, style: TextStyle(fontSize: 15, height: 1.5, color: AppColors.text)),
           const SizedBox(height: 12),
           // 时间
-          Text(formatTime(tweet.createdAt), style: const TextStyle(fontSize: 15, color: AppColors.text2)),
+          Text(formatTime(tweet.createdAt), style: TextStyle(fontSize: 15, color: AppColors.text2)),
           const SizedBox(height: 12),
           // 分割线
           Container(height: 1, color: AppColors.border),
@@ -180,7 +180,7 @@ class _Stat extends StatelessWidget {
       children: [
         Text('$count', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14, color: active ? color : AppColors.text)),
         const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+        Text(label, style: TextStyle(fontSize: 14, color: AppColors.text2)),
       ],
     );
   }
@@ -219,7 +219,7 @@ class _ReplyStats extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Text(
         '$count 条回复',
-        style: const TextStyle(fontSize: 15, color: AppColors.text2),
+        style: TextStyle(fontSize: 15, color: AppColors.text2),
       ),
     );
   }
@@ -236,8 +236,8 @@ class _ReplyThread extends ConsumerWidget {
     final replies = feedState.replies[tweetId] ?? [];
 
     if (replies.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
+      return Padding(
+        padding: const EdgeInsets.all(24),
         child: Center(
           child: Text('暂无回复', style: TextStyle(color: AppColors.text2, fontSize: 15)),
         ),
@@ -268,7 +268,7 @@ class _ReplyItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       padding: const EdgeInsets.only(left: 16, right: 16, top: 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
           left: BorderSide(color: AppColors.border, width: 2),
         ),
@@ -292,17 +292,17 @@ class _ReplyItem extends ConsumerWidget {
                   children: [
                     YanAvatar(avatar: reply.avatar, avatarBg: reply.avatarBg, size: 36, fontSize: 14),
                     const SizedBox(width: 8),
-                    Text(reply.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14, color: AppColors.text)),
+                    Text(reply.name, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14, color: AppColors.text)),
                     if (reply.verified) const Padding(
                       padding: EdgeInsets.only(left: 2),
                       child: Icon(Icons.verified, size: 14, color: AppColors.accent),
                     ),
                     const SizedBox(width: 4),
-                    Text('${reply.handle} · ${formatTime(reply.createdAt)}', style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+                    Text('${reply.handle} · ${formatTime(reply.createdAt)}', style: TextStyle(fontSize: 14, color: AppColors.text2)),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(reply.text, style: const TextStyle(fontSize: 15, height: 1.4, color: AppColors.text)),
+                Text(reply.text, style: TextStyle(fontSize: 15, height: 1.4, color: AppColors.text)),
                 const SizedBox(height: 8),
                 // 回复互动栏
                 Row(
@@ -341,7 +341,7 @@ class _ReplyAction extends StatelessWidget {
   final bool isActive;
   final Color? color;
 
-  const _ReplyAction({required this.icon, required this.count, required this.onTap, this.isActive = false, Color? color})
+  _ReplyAction({required this.icon, required this.count, required this.onTap, this.isActive = false, Color? color})
       : color = color ?? AppColors.text2;
 
   @override
@@ -378,7 +378,7 @@ class _ReplyInput extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.bg,
         border: Border(top: BorderSide(color: AppColors.border, width: 0.5)),
       ),
@@ -390,8 +390,8 @@ class _ReplyInput extends StatelessWidget {
               focusNode: focusNode,
               maxLines: 3,
               minLines: 1,
-              style: const TextStyle(fontSize: 16, color: AppColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 15, color: AppColors.text),
+              decoration: InputDecoration(
                 hintText: '回复...',
                 hintStyle: TextStyle(color: AppColors.text2, fontSize: 16),
                 border: InputBorder.none,

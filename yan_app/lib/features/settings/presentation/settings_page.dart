@@ -6,28 +6,28 @@ import '../../auth/presentation/auth_provider.dart';
 
 /// 设置状态
 class SettingsState {
-  final String theme; // 'dark' | 'light' | 'dim'
+  final AppThemeType themeType;
 
-  const SettingsState({this.theme = 'dark'});
+  const SettingsState({this.themeType = AppThemeType.dark});
 
   ThemeMode get themeMode {
-    switch (theme) {
-      case 'light': return ThemeMode.light;
-      case 'dim': return ThemeMode.dark;
+    switch (themeType) {
+      case AppThemeType.light: return ThemeMode.light;
       default: return ThemeMode.dark;
     }
   }
 
-  SettingsState copyWith({String? theme}) {
-    return SettingsState(theme: theme ?? this.theme);
+  SettingsState copyWith({AppThemeType? themeType}) {
+    return SettingsState(themeType: themeType ?? this.themeType);
   }
 }
 
 class SettingsNotifier extends StateNotifier<SettingsState> {
   SettingsNotifier() : super(const SettingsState());
 
-  void setTheme(String theme) {
-    state = state.copyWith(theme: theme);
+  void setTheme(AppThemeType type) {
+    AppColors.setTheme(type);
+    state = state.copyWith(themeType: type);
   }
 }
 
@@ -47,7 +47,7 @@ class SettingsPage extends ConsumerWidget {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('设置', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        title: const Text('设置', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
       ),
       body: ListView(
         children: [
@@ -55,20 +55,20 @@ class SettingsPage extends ConsumerWidget {
           _ThemeOption(
             label: '深色',
             icon: Icons.dark_mode,
-            isSelected: settingsState.theme == 'dark',
-            onTap: () => ref.read(settingsProvider.notifier).setTheme('dark'),
+            isSelected: settingsState.themeType == AppThemeType.dark,
+            onTap: () => ref.read(settingsProvider.notifier).setTheme(AppThemeType.dark),
           ),
           _ThemeOption(
             label: '浅色',
             icon: Icons.light_mode,
-            isSelected: settingsState.theme == 'light',
-            onTap: () => ref.read(settingsProvider.notifier).setTheme('light'),
+            isSelected: settingsState.themeType == AppThemeType.light,
+            onTap: () => ref.read(settingsProvider.notifier).setTheme(AppThemeType.light),
           ),
           _ThemeOption(
             label: '深灰',
             icon: Icons.contrast,
-            isSelected: settingsState.theme == 'dim',
-            onTap: () => ref.read(settingsProvider.notifier).setTheme('dim'),
+            isSelected: settingsState.themeType == AppThemeType.dim,
+            onTap: () => ref.read(settingsProvider.notifier).setTheme(AppThemeType.dim),
           ),
           _SectionHeader(title: '账户'),
           _SettingsItem(
@@ -102,7 +102,7 @@ class SettingsPage extends ConsumerWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
-              child: const Text('退出登录', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+              child: const Text('退出登录', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
             ),
           ),
           const SizedBox(height: 32),
@@ -116,12 +116,12 @@ class SettingsPage extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bg2,
-        title: const Text('退出登录', style: TextStyle(color: AppColors.text)),
-        content: const Text('确定要退出当前账号吗？', style: TextStyle(color: AppColors.text2)),
+        title: Text('退出登录', style: TextStyle(color: AppColors.text)),
+        content: Text('确定要退出当前账号吗？', style: TextStyle(color: AppColors.text2)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消', style: TextStyle(color: AppColors.text2)),
+            child: Text('取消', style: TextStyle(color: AppColors.text2)),
           ),
           TextButton(
             onPressed: () {
@@ -141,21 +141,21 @@ class SettingsPage extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bg2,
-        title: const Row(
+        title: Row(
           children: [
-            Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.accent)),
-            SizedBox(width: 8),
-            Text('v2.0.0', style: TextStyle(fontSize: 16, color: AppColors.text2)),
+            const Text('言', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.accent)),
+            const SizedBox(width: 8),
+            Text('v2.0.0', style: TextStyle(fontSize: 15, color: AppColors.text2)),
           ],
         ),
-        content: const Column(
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('中国版 X/Twitter 风格社交平台', style: TextStyle(color: AppColors.text, fontSize: 15)),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text('使用 Flutter + Riverpod 构建', style: TextStyle(color: AppColors.text2, fontSize: 13)),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text('© 2026 言 All rights reserved.', style: TextStyle(color: AppColors.text2, fontSize: 13)),
           ],
         ),
@@ -180,7 +180,7 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text2, letterSpacing: 1),
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.text2, letterSpacing: 1),
       ),
     );
   }
@@ -200,14 +200,14 @@ class _ThemeOption extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
         ),
         child: Row(
           children: [
             Icon(icon, size: 22, color: AppColors.text),
             const SizedBox(width: 16),
-            Text(label, style: const TextStyle(fontSize: 17, color: AppColors.text)),
+            Text(label, style: TextStyle(fontSize: 15, color: AppColors.text)),
             const Spacer(),
             if (isSelected)
               const Icon(Icons.check, size: 22, color: AppColors.accent),
@@ -231,16 +231,16 @@ class _SettingsItem extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
         ),
         child: Row(
           children: [
             Icon(icon, size: 22, color: AppColors.text),
             const SizedBox(width: 16),
-            Text(label, style: const TextStyle(fontSize: 17, color: AppColors.text)),
+            Text(label, style: TextStyle(fontSize: 15, color: AppColors.text)),
             const Spacer(),
-            const Icon(Icons.chevron_right, size: 22, color: AppColors.text2),
+            Icon(Icons.chevron_right, size: 22, color: AppColors.text2),
           ],
         ),
       ),

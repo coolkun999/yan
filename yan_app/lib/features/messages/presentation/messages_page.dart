@@ -95,10 +95,10 @@ class MessagesPage extends ConsumerWidget {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: const Text('消息', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        title: const Text('消息', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined, color: AppColors.text),
+            icon: Icon(Icons.edit_outlined, color: AppColors.text),
             onPressed: () => _showNewMessageDialog(context, ref),
           ),
         ],
@@ -106,7 +106,7 @@ class MessagesPage extends ConsumerWidget {
       body: state.isLoading && state.conversations.isEmpty
           ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
           : state.conversations.isEmpty
-              ? const Center(child: Text('暂无消息', style: TextStyle(color: AppColors.text2, fontSize: 16)))
+              ? Center(child: Text('暂无消息', style: TextStyle(color: AppColors.text2, fontSize: 16)))
               : RefreshIndicator(
                   onRefresh: () => ref.read(messagesProvider.notifier).loadConversations(),
                   child: ListView.builder(
@@ -130,17 +130,17 @@ class MessagesPage extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bg2,
-        title: const Text('新消息', style: TextStyle(color: AppColors.text)),
+        title: Text('新消息', style: TextStyle(color: AppColors.text)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: nameCtrl, style: const TextStyle(color: AppColors.text), decoration: const InputDecoration(hintText: '用户名', hintStyle: TextStyle(color: AppColors.text2))),
+            TextField(controller: nameCtrl, style: TextStyle(color: AppColors.text), decoration: InputDecoration(hintText: '用户名', hintStyle: TextStyle(color: AppColors.text2))),
             const SizedBox(height: 12),
-            TextField(controller: msgCtrl, style: const TextStyle(color: AppColors.text), decoration: const InputDecoration(hintText: '消息内容', hintStyle: TextStyle(color: AppColors.text2))),
+            TextField(controller: msgCtrl, style: TextStyle(color: AppColors.text), decoration: InputDecoration(hintText: '消息内容', hintStyle: TextStyle(color: AppColors.text2))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消', style: TextStyle(color: AppColors.text2))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('取消', style: TextStyle(color: AppColors.text2))),
           TextButton(
             onPressed: () async {
               final name = nameCtrl.text.trim();
@@ -170,7 +170,7 @@ class _ConversationItem extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5))),
         child: Row(
           children: [
             YanAvatar(avatar: conversation.name.isNotEmpty ? conversation.name.substring(0, 1) : '?', avatarBg: conversation.avatarBg, size: 48, fontSize: 18),
@@ -182,7 +182,7 @@ class _ConversationItem extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(child: Text(conversation.name, style: TextStyle(fontWeight: conversation.unread > 0 ? FontWeight.w600 : FontWeight.w500, fontSize: 15, color: AppColors.text), overflow: TextOverflow.ellipsis)),
-                      Text(conversation.lastMessageAt, style: const TextStyle(fontSize: 12, color: AppColors.text2)),
+                      Text(conversation.lastMessageAt, style: TextStyle(fontSize: 12, color: AppColors.text2)),
                     ],
                   ),
                   const SizedBox(height: 4),

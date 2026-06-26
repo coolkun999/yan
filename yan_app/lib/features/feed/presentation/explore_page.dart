@@ -158,7 +158,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                     ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
                     : exploreState.searchResults.isEmpty
                         ? Center(
-                            child: Text('未找到 "${exploreState.query}" 相关用户', style: const TextStyle(color: AppColors.text2, fontSize: 15)),
+                            child: Text('未找到 "${exploreState.query}" 相关用户', style: TextStyle(color: AppColors.text2, fontSize: 15)),
                           )
                         : ListView.builder(
                             itemCount: exploreState.searchResults.length + 1,
@@ -166,7 +166,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                               if (index == 0) {
                                 return Padding(
                                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                                  child: Text('搜索结果', style: const TextStyle(fontSize: 15, color: AppColors.text2)),
+                                  child: Text('搜索结果', style: TextStyle(fontSize: 15, color: AppColors.text2)),
                                 );
                               }
                               final user = exploreState.searchResults[index - 1];
@@ -198,15 +198,15 @@ class _SearchBar extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(width: 16),
-          const Icon(Icons.search, color: AppColors.text2, size: 20),
+          Icon(Icons.search, color: AppColors.text2, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: controller,
               focusNode: focusNode,
               onChanged: onChanged,
-              style: const TextStyle(fontSize: 16, color: AppColors.text),
-              decoration: const InputDecoration(
+              style: TextStyle(fontSize: 15, color: AppColors.text),
+              decoration: InputDecoration(
                 hintText: '搜索',
                 hintStyle: TextStyle(color: AppColors.text2, fontSize: 16),
                 border: InputBorder.none,
@@ -214,7 +214,7 @@ class _SearchBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close, color: AppColors.text2, size: 18),
+            icon: Icon(Icons.close, color: AppColors.text2, size: 18),
             onPressed: () {
               controller.clear();
               onChanged('');
@@ -237,7 +237,7 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Text(
         title,
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.text),
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.text),
       ),
     );
   }
@@ -255,7 +255,7 @@ class _TrendingItem extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
         ),
         child: Column(
@@ -263,24 +263,24 @@ class _TrendingItem extends StatelessWidget {
           children: [
             Text(
               topic.category,
-              style: const TextStyle(fontSize: 13, color: AppColors.text2),
+              style: TextStyle(fontSize: 13, color: AppColors.text2),
             ),
             const SizedBox(height: 2),
             Text(
               topic.title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.text),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.text),
             ),
             if (topic.subtitle != null) ...[
               const SizedBox(height: 2),
               Text(
                 topic.subtitle!,
-                style: const TextStyle(fontSize: 14, color: AppColors.text2),
+                style: TextStyle(fontSize: 14, color: AppColors.text2),
               ),
             ],
             const SizedBox(height: 4),
             Text(
               formatCount(topic.posts) + ' 帖',
-              style: const TextStyle(fontSize: 13, color: AppColors.text2),
+              style: TextStyle(fontSize: 13, color: AppColors.text2),
             ),
           ],
         ),
@@ -305,7 +305,7 @@ class _SearchResultItem extends StatelessWidget {
       onTap: () => context.push('/profile/$handle'),
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
         ),
         child: Row(
@@ -319,15 +319,15 @@ class _SearchResultItem extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Flexible(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text), overflow: TextOverflow.ellipsis)),
+                      Flexible(child: Text(name, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text), overflow: TextOverflow.ellipsis)),
                       if (verified) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.verified, size: 16, color: AppColors.accent)),
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(handle.startsWith('@') ? handle : '@$handle', style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+                  Text(handle.startsWith('@') ? handle : '@$handle', style: TextStyle(fontSize: 14, color: AppColors.text2)),
                   if (bio.isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text(bio, style: const TextStyle(fontSize: 14, color: AppColors.text, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(bio, style: TextStyle(fontSize: 14, color: AppColors.text, height: 1.3), maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                 ],
               ),

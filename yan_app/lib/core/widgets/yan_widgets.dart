@@ -83,7 +83,7 @@ class YanAvatar extends StatelessWidget {
         end: Alignment.bottomRight,
       );
     }
-    return const LinearGradient(colors: [AppColors.bg3, AppColors.bg4]);
+    return LinearGradient(colors: [AppColors.bg3, AppColors.bg4]);
   }
 }
 
@@ -147,14 +147,14 @@ class YanActionButton extends StatelessWidget {
   final Color activeColor;
   final VoidCallback onTap;
 
-  const YanActionButton({
+  YanActionButton({
     super.key,
     required this.icon,
     required this.count,
     this.isActive = false,
-    this.activeColor = AppColors.text2,
+    Color? activeColor,
     required this.onTap,
-  });
+  }) : activeColor = activeColor ?? AppColors.text2;
 
   @override
   Widget build(BuildContext context) {

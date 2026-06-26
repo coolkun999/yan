@@ -112,13 +112,13 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
               child: const Center(child: Text('言', style: TextStyle(fontSize: 48, fontWeight: FontWeight.w600, color: AppColors.accent))),
             ),
             const SizedBox(height: 24),
-            Text('当前版本: v$_currentVersion', style: const TextStyle(fontSize: 16, color: AppColors.text2)),
+            Text('当前版本: v$_currentVersion', style: TextStyle(fontSize: 15, color: AppColors.text2)),
             const SizedBox(height: 40),
 
             if (_isChecking) ...[
               const CircularProgressIndicator(color: AppColors.accent),
               const SizedBox(height: 16),
-              const Text('正在检查更新...', style: TextStyle(fontSize: 16, color: AppColors.text2)),
+              Text('正在检查更新...', style: TextStyle(fontSize: 15, color: AppColors.text2)),
             ] else if (_hasUpdate) ...[
               Container(
                 padding: const EdgeInsets.all(16),
@@ -127,10 +127,10 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
                   children: [
                     const Text('发现新版本', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.accent)),
                     const SizedBox(height: 8),
-                    Text('v$_latestVersion', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.text)),
+                    Text('v$_latestVersion', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.text)),
                     if (_changelog.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Text(_changelog, style: const TextStyle(fontSize: 14, color: AppColors.text2, height: 1.5)),
+                      Text(_changelog, style: TextStyle(fontSize: 14, color: AppColors.text2, height: 1.5)),
                     ],
                   ],
                 ),
@@ -139,7 +139,7 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
               if (_isDownloading) ...[
                 LinearProgressIndicator(value: _downloadProgress, backgroundColor: AppColors.bg3, color: AppColors.accent),
                 const SizedBox(height: 8),
-                Text('下载中 ${(_downloadProgress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+                Text('下载中 ${(_downloadProgress * 100).toStringAsFixed(0)}%', style: TextStyle(fontSize: 14, color: AppColors.text2)),
               ] else ...[
                 SizedBox(
                   width: double.infinity,
@@ -151,16 +151,16 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('立即更新', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                    child: const Text('立即更新', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                   ),
                 ),
               ],
             ] else ...[
               const Icon(Icons.check_circle, size: 64, color: AppColors.green),
               const SizedBox(height: 16),
-              const Text('已是最新版本', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: AppColors.text)),
+              Text('已是最新版本', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: AppColors.text)),
               const SizedBox(height: 8),
-              const Text('您当前使用的已经是最新版本', style: TextStyle(fontSize: 14, color: AppColors.text2)),
+              Text('您当前使用的已经是最新版本', style: TextStyle(fontSize: 14, color: AppColors.text2)),
             ],
 
             if (_error.isNotEmpty) ...[
@@ -175,11 +175,11 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
                 onPressed: () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.text,
-                  side: const BorderSide(color: AppColors.border),
+                  side: BorderSide(color: AppColors.border),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('返回', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                child: const Text('返回', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
               ),
             ),
           ],

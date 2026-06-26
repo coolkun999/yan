@@ -144,7 +144,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       return Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(backgroundColor: AppColors.bg),
-        body: const Center(child: Text('请先登录', style: TextStyle(color: AppColors.text2, fontSize: 16))),
+        body: Center(child: Text('请先登录', style: TextStyle(color: AppColors.text2, fontSize: 16))),
       );
     }
 
@@ -159,13 +159,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             expandedHeight: 230,
             pinned: true,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: AppColors.text),
+              icon: Icon(Icons.arrow_back, color: AppColors.text),
               onPressed: () => Navigator.pop(context),
             ),
             actions: [
               if (isOwnProfile)
                 IconButton(
-                  icon: const Icon(Icons.settings_outlined, color: AppColors.text),
+                  icon: Icon(Icons.settings_outlined, color: AppColors.text),
                   onPressed: () => context.push('/settings'),
                 ),
             ],
@@ -174,7 +174,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 children: [
                   Container(
                     height: 120,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [Color(0xFF1D9BF0), Color(0xFFF5576C), Color(0xFFA855F7)],
                         begin: Alignment.topLeft,
@@ -205,7 +205,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             onPressed: () => context.push('/edit-profile'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.text,
-                              side: const BorderSide(color: AppColors.border),
+                              side: BorderSide(color: AppColors.border),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                             ),
@@ -217,7 +217,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: profileState.isFollowing ? AppColors.bg : AppColors.text,
                               foregroundColor: profileState.isFollowing ? AppColors.text : AppColors.bg,
-                              side: profileState.isFollowing ? const BorderSide(color: AppColors.border) : null,
+                              side: profileState.isFollowing ? BorderSide(color: AppColors.border) : null,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                             ),
@@ -238,40 +238,40 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 children: [
                   Row(
                     children: [
-                      Text(user.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.text)),
+                      Text(user.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.text)),
                       if (user.verified) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.verified, size: 20, color: AppColors.accent)),
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(user.handle, style: const TextStyle(fontSize: 15, color: AppColors.text2)),
+                  Text(user.handle, style: TextStyle(fontSize: 15, color: AppColors.text2)),
                   if (user.bio.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    Text(user.bio, style: const TextStyle(fontSize: 15, color: AppColors.text, height: 1.4)),
+                    Text(user.bio, style: TextStyle(fontSize: 15, color: AppColors.text, height: 1.4)),
                   ],
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       if (user.location.isNotEmpty) ...[
-                        const Icon(Icons.location_on_outlined, size: 16, color: AppColors.text2),
+                        Icon(Icons.location_on_outlined, size: 16, color: AppColors.text2),
                         const SizedBox(width: 4),
-                        Text(user.location, style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+                        Text(user.location, style: TextStyle(fontSize: 14, color: AppColors.text2)),
                         const SizedBox(width: 16),
                       ],
-                      const Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.text2),
+                      Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.text2),
                       const SizedBox(width: 4),
-                      Text('${user.createdAt.year}年${user.createdAt.month}月加入', style: const TextStyle(fontSize: 14, color: AppColors.text2)),
+                      Text('${user.createdAt.year}年${user.createdAt.month}月加入', style: TextStyle(fontSize: 14, color: AppColors.text2)),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Text('${user.following}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
+                      Text('${user.following}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
                       const SizedBox(width: 4),
-                      const Text('关注', style: TextStyle(fontSize: 14, color: AppColors.text2)),
+                      Text('关注', style: TextStyle(fontSize: 14, color: AppColors.text2)),
                       const SizedBox(width: 20),
-                      Text('${user.followers}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
+                      Text('${user.followers}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
                       const SizedBox(width: 4),
-                      const Text('粉丝', style: TextStyle(fontSize: 14, color: AppColors.text2)),
+                      Text('粉丝', style: TextStyle(fontSize: 14, color: AppColors.text2)),
                     ],
                   ),
                 ],
@@ -279,9 +279,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
           ),
           if (tweets.isEmpty)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.all(40),
+                padding: const EdgeInsets.all(40),
                 child: Center(child: Text('还没有发布帖子', style: TextStyle(color: AppColors.text2, fontSize: 15))),
               ),
             )
@@ -292,7 +292,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   final tweet = tweets[index];
                   return Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5))),
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5))),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -304,13 +304,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             children: [
                               Row(
                                 children: [
-                                  Text(tweet.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text)),
+                                  Text(tweet.name, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: AppColors.text)),
                                   if (tweet.verified) const Padding(padding: EdgeInsets.only(left: 2), child: Icon(Icons.verified, size: 16, color: AppColors.accent)),
-                                  Text(' ${tweet.handle} · ${formatTime(tweet.createdAt)}', style: const TextStyle(fontSize: 15, color: AppColors.text2)),
+                                  Text(' ${tweet.handle} · ${formatTime(tweet.createdAt)}', style: TextStyle(fontSize: 15, color: AppColors.text2)),
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Text(tweet.text, style: const TextStyle(fontSize: 15, height: 1.5, color: AppColors.text)),
+                              Text(tweet.text, style: TextStyle(fontSize: 15, height: 1.5, color: AppColors.text)),
                               const SizedBox(height: 10),
                               Row(
                                 children: [

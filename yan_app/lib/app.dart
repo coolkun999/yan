@@ -35,7 +35,7 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       body: widget.child,
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.border, width: 0.5)),
         ),
         child: BottomNavigationBar(
@@ -49,24 +49,24 @@ class _MainShellState extends State<MainShell> {
           },
           selectedItemColor: AppColors.text,
           unselectedItemColor: AppColors.text2,
-          items: const [
+          items: [
             BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
+              icon: const Icon(Icons.home_outlined),
               activeIcon: Icon(Icons.home, color: AppColors.text),
               label: '主页',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.explore_outlined),
+              icon: const Icon(Icons.explore_outlined),
               activeIcon: Icon(Icons.explore, color: AppColors.text),
               label: '探索',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.notifications_outlined),
+              icon: const Icon(Icons.notifications_outlined),
               activeIcon: Icon(Icons.notifications, color: AppColors.text),
               label: '通知',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.mail_outlined),
+              icon: const Icon(Icons.mail_outlined),
               activeIcon: Icon(Icons.mail, color: AppColors.text),
               label: '消息',
             ),

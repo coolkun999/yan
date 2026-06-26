@@ -122,8 +122,8 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        leading: IconButton(icon: const Icon(Icons.arrow_back, color: AppColors.text), onPressed: () => context.pop()),
-        title: const Text('聊天', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
+        leading: IconButton(icon: Icon(Icons.arrow_back, color: AppColors.text), onPressed: () => context.pop()),
+        title: const Text('聊天', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
       ),
       body: Column(
         children: [
@@ -131,7 +131,7 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
             child: chatState.isLoading && chatState.messages.isEmpty
                 ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
                 : chatState.messages.isEmpty
-                    ? const Center(child: Text('暂无消息', style: TextStyle(color: AppColors.text2)))
+                    ? Center(child: Text('暂无消息', style: TextStyle(color: AppColors.text2)))
                     : ListView.builder(
                         controller: _scrollController,
                         padding: const EdgeInsets.all(16),
@@ -145,7 +145,7 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.bg,
               border: Border(top: BorderSide(color: AppColors.border, width: 0.5)),
             ),
@@ -154,10 +154,10 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
                 Expanded(
                   child: TextField(
                     controller: _messageController,
-                    style: const TextStyle(fontSize: 15, color: AppColors.text),
+                    style: TextStyle(fontSize: 15, color: AppColors.text),
                     decoration: InputDecoration(
                       hintText: '输入消息...',
-                      hintStyle: const TextStyle(color: AppColors.text2),
+                      hintStyle: TextStyle(color: AppColors.text2),
                       filled: true,
                       fillColor: AppColors.bg2,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(9999), borderSide: BorderSide.none),

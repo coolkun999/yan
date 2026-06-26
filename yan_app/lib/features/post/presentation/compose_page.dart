@@ -76,7 +76,7 @@ class _ComposePageState extends ConsumerState<ComposePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('表情', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: AppColors.text)),
+            Text('表情', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.text)),
             const SizedBox(height: 12),
             Expanded(
               child: GridView.builder(
@@ -107,14 +107,14 @@ class _ComposePageState extends ConsumerState<ComposePage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bg2,
-        title: const Text('添加 GIF', style: TextStyle(color: AppColors.text)),
+        title: Text('添加 GIF', style: TextStyle(color: AppColors.text)),
         content: TextField(
           controller: urlController,
-          style: const TextStyle(color: AppColors.text),
-          decoration: const InputDecoration(hintText: '输入 GIF 图片链接', hintStyle: TextStyle(color: AppColors.text2)),
+          style: TextStyle(color: AppColors.text),
+          decoration: InputDecoration(hintText: '输入 GIF 图片链接', hintStyle: TextStyle(color: AppColors.text2)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消', style: TextStyle(color: AppColors.text2))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('取消', style: TextStyle(color: AppColors.text2))),
           TextButton(
             onPressed: () {
               final url = urlController.text.trim();
@@ -143,17 +143,17 @@ class _ComposePageState extends ConsumerState<ComposePage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           backgroundColor: AppColors.bg2,
-          title: const Text('创建投票', style: TextStyle(color: AppColors.text)),
+          title: Text('创建投票', style: TextStyle(color: AppColors.text)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: opt1, style: const TextStyle(color: AppColors.text), decoration: const InputDecoration(hintText: '选项 1', hintStyle: TextStyle(color: AppColors.text2))),
+                TextField(controller: opt1, style: TextStyle(color: AppColors.text), decoration: InputDecoration(hintText: '选项 1', hintStyle: TextStyle(color: AppColors.text2))),
                 const SizedBox(height: 8),
-                TextField(controller: opt2, style: const TextStyle(color: AppColors.text), decoration: const InputDecoration(hintText: '选项 2', hintStyle: TextStyle(color: AppColors.text2))),
+                TextField(controller: opt2, style: TextStyle(color: AppColors.text), decoration: InputDecoration(hintText: '选项 2', hintStyle: TextStyle(color: AppColors.text2))),
                 ...opts.map((c) => Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: TextField(controller: c, style: const TextStyle(color: AppColors.text), decoration: InputDecoration(hintText: '选项 ${opts.length + 2}', hintStyle: const TextStyle(color: AppColors.text2))),
+                  child: TextField(controller: c, style: TextStyle(color: AppColors.text), decoration: InputDecoration(hintText: '选项 ${opts.length + 2}', hintStyle: TextStyle(color: AppColors.text2))),
                 )),
                 if (opts.length < 4) ...[
                   const SizedBox(height: 8),
@@ -167,7 +167,7 @@ class _ComposePageState extends ConsumerState<ComposePage> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消', style: TextStyle(color: AppColors.text2))),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text('取消', style: TextStyle(color: AppColors.text2))),
             TextButton(
               onPressed: () {
                 final options = [opt1.text.trim(), opt2.text.trim(), ...opts.map((c) => c.text.trim())].where((s) => s.isNotEmpty).toList();
@@ -192,14 +192,14 @@ class _ComposePageState extends ConsumerState<ComposePage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bg2,
-        title: const Text('添加位置', style: TextStyle(color: AppColors.text)),
+        title: Text('添加位置', style: TextStyle(color: AppColors.text)),
         content: TextField(
           controller: locController,
-          style: const TextStyle(color: AppColors.text),
-          decoration: const InputDecoration(hintText: '输入位置，如：北京', hintStyle: TextStyle(color: AppColors.text2)),
+          style: TextStyle(color: AppColors.text),
+          decoration: InputDecoration(hintText: '输入位置，如：北京', hintStyle: TextStyle(color: AppColors.text2)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消', style: TextStyle(color: AppColors.text2))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('取消', style: TextStyle(color: AppColors.text2))),
           TextButton(
             onPressed: () {
               setState(() => _location = locController.text.trim().isEmpty ? null : locController.text.trim());
@@ -218,7 +218,7 @@ class _ComposePageState extends ConsumerState<ComposePage> {
       initialDate: DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (ctx, child) => Theme(data: ThemeData.dark().copyWith(colorScheme: const ColorScheme.dark(primary: AppColors.accent, surface: AppColors.bg2)), child: child!),
+      builder: (ctx, child) => Theme(data: ThemeData.dark().copyWith(colorScheme: ColorScheme.dark(primary: AppColors.accent, surface: AppColors.bg2)), child: child!),
     );
     if (date != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('已选择: ${date.month}月${date.day}日')));
@@ -237,7 +237,7 @@ class _ComposePageState extends ConsumerState<ComposePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('请先登录', style: TextStyle(fontSize: 18, color: AppColors.text)),
+              Text('请先登录', style: TextStyle(fontSize: 18, color: AppColors.text)),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () => context.go('/login'),
@@ -253,8 +253,8 @@ class _ComposePageState extends ConsumerState<ComposePage> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        leading: IconButton(icon: const Icon(Icons.close, color: AppColors.text), onPressed: () => context.pop()),
-        title: const Text('发帖', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
+        leading: IconButton(icon: Icon(Icons.close, color: AppColors.text), onPressed: () => context.pop()),
+        title: const Text('发帖', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
         actions: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -293,8 +293,8 @@ class _ComposePageState extends ConsumerState<ComposePage> {
                           focusNode: _focusNode,
                           maxLength: _maxChars,
                           maxLines: null,
-                          style: const TextStyle(fontSize: 18, color: AppColors.text, height: 1.5),
-                          decoration: const InputDecoration(hintText: '有什么新鲜事？', hintStyle: TextStyle(color: AppColors.text2, fontSize: 18), border: InputBorder.none, counterText: ''),
+                          style: TextStyle(fontSize: 18, color: AppColors.text, height: 1.5),
+                          decoration: InputDecoration(hintText: '有什么新鲜事？', hintStyle: TextStyle(color: AppColors.text2, fontSize: 18), border: InputBorder.none, counterText: ''),
                         ),
                         if (_location != null)
                           Padding(
@@ -305,7 +305,7 @@ class _ComposePageState extends ConsumerState<ComposePage> {
                                 const SizedBox(width: 4),
                                 Text(_location!, style: const TextStyle(fontSize: 13, color: AppColors.accent)),
                                 const SizedBox(width: 8),
-                                GestureDetector(onTap: () => setState(() => _location = null), child: const Icon(Icons.close, size: 14, color: AppColors.text2)),
+                                GestureDetector(onTap: () => setState(() => _location = null), child: Icon(Icons.close, size: 14, color: AppColors.text2)),
                               ],
                             ),
                           ),
@@ -321,7 +321,7 @@ class _ComposePageState extends ConsumerState<ComposePage> {
                                     children: [
                                       const Icon(Icons.poll, size: 14, color: AppColors.accent),
                                       const SizedBox(width: 4),
-                                      Text(o, style: const TextStyle(fontSize: 14, color: AppColors.text)),
+                                      Text(o, style: TextStyle(fontSize: 14, color: AppColors.text)),
                                     ],
                                   ),
                                 )),
@@ -344,13 +344,13 @@ class _ComposePageState extends ConsumerState<ComposePage> {
                                     margin: const EdgeInsets.only(right: 8, top: 8),
                                     width: 100, height: 100,
                                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: AppColors.bg2),
-                                    child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(_selectedImages[index]), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.image, color: AppColors.text2, size: 32)))),
+                                    child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(_selectedImages[index]), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Center(child: Icon(Icons.image, color: AppColors.text2, size: 32)))),
                                   ),
                                   Positioned(
                                     top: 4, right: 12,
                                     child: GestureDetector(
                                       onTap: () => setState(() => _selectedImages.removeAt(index)),
-                                      child: Container(width: 20, height: 20, decoration: const BoxDecoration(color: Color(0xFFF4212E), shape: BoxShape.circle), child: const Icon(Icons.close, size: 14, color: Colors.white)),
+                                      child: Container(width: 20, height: 20, decoration: BoxDecoration(color: Color(0xFFF4212E), shape: BoxShape.circle), child: const Icon(Icons.close, size: 14, color: Colors.white)),
                                     ),
                                   ),
                                 ],

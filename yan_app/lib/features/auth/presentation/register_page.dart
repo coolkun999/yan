@@ -39,7 +39,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       appBar: AppBar(
         backgroundColor: AppColors.bg,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.text),
+          icon: Icon(Icons.arrow_back, color: AppColors.text),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -49,7 +49,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '创建账号',
                 style: TextStyle(
                   fontSize: 28,
@@ -58,7 +58,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 '加入言，开始分享你的想法',
                 style: TextStyle(fontSize: 15, color: AppColors.text2),
               ),
@@ -131,7 +131,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('注册', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      : const Text('注册', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                 ),
               ),
               const SizedBox(height: 24),
@@ -165,10 +165,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         controller: controller,
         obscureText: obscure,
         keyboardType: keyboardType,
-        style: const TextStyle(fontSize: 17, color: AppColors.text),
+        style: TextStyle(fontSize: 15, color: AppColors.text),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: AppColors.text2),
+          hintStyle: TextStyle(color: AppColors.text2),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           suffixIcon: suffix,
@@ -185,31 +185,31 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请输入名字'), backgroundColor: AppColors.bg3),
+        SnackBar(content: Text('请输入名字'), backgroundColor: AppColors.bg3),
       );
       return;
     }
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请输入邮箱'), backgroundColor: AppColors.bg3),
+        SnackBar(content: Text('请输入邮箱'), backgroundColor: AppColors.bg3),
       );
       return;
     }
     if (password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请输入密码'), backgroundColor: AppColors.bg3),
+        SnackBar(content: Text('请输入密码'), backgroundColor: AppColors.bg3),
       );
       return;
     }
     if (password != confirm) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('两次密码输入不一致'), backgroundColor: AppColors.bg3),
+        SnackBar(content: Text('两次密码输入不一致'), backgroundColor: AppColors.bg3),
       );
       return;
     }
     if (password.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('密码至少需要6位'), backgroundColor: AppColors.bg3),
+        SnackBar(content: Text('密码至少需要6位'), backgroundColor: AppColors.bg3),
       );
       return;
     }
