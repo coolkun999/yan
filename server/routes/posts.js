@@ -27,14 +27,15 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage: storage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB限制
+    fileSize: 50 * 1024 * 1024, // 50MB限制（支持视频）
   },
   fileFilter: function (req, file, cb) {
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (allowedTypes.includes(file.mimetype)) {
+    const allowedImageTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    const allowedVideoTypes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo', 'video/x-matroska'];
+    if (allowedImageTypes.includes(file.mimetype) || allowedVideoTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('只支持 JPG, PNG, GIF, WebP 格式的图片'), false);
+      cb(new Error('只支持 JPG, PNG, GIF, WebP 图片和 MP4, WebM, MOV, AVI, MKV 视频'), false);
     }
   }
 });
@@ -175,11 +176,12 @@ router.post('/', requireAuth, upload.array('media', 9), (req, res) => {
   let media = [];
 
   // 处理上传的文件
-  if (req.files && req.files.length > 0) {
+    if (req.files && req.files.length > 0) {
     media = req.files.map(file => ({
       url: '/uploads/' + file.filename,
       type: file.mimetype,
-      name: file.filename
+      name: file.filename,
+      isVideo: file.mimetype.startsWith('video/')
     }));
   } else if (req.body.media) {
     // 如果是JSON格式的media数据

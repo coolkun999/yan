@@ -5,6 +5,15 @@
 
 const API_BASE = window.location.origin + '/api/';
 
+function parseServerTime(s) {
+  if (!s) return Date.now();
+  s = String(s);
+  if (s.indexOf('T') === -1 && s.indexOf('Z') === -1 && s.indexOf('+') === -1) {
+    s = s.replace(' ', 'T') + 'Z';
+  }
+  return new Date(s).getTime();
+}
+
 // ===== JWT Token 管理 =====
 const TOKEN_KEY = 'yan_token';
 
@@ -61,9 +70,12 @@ async function apiRequest(path, options, retries) {
       }
       var res = await fetch(url, fetchOptions);
       clearTimeout(timeoutId);
-      var data = await res.json();
+      var text = await res.text();
+      var data;
+      try { data = JSON.parse(text); } catch(e) { data = { error: '服务器返回了无效数据 (HTTP ' + res.status + ')' }; }
       if (!res.ok) {
-        return data;
+        var msg = data.error || data.detail || data.message || ('请求失败: HTTP ' + res.status);
+        throw new Error(msg);
       }
       return data;
     } catch (err) {
@@ -83,10 +95,10 @@ async function apiRequest(path, options, retries) {
 
 // ===== Auth API =====
 const AuthAPI = {
-  async register(username, email, password) {
-    const data = await apiRequest('users/register/', {
+  async register(name, email, password) {
+    const data = await apiRequest('auth/register', {
       method: 'POST',
-      body: JSON.stringify({ username: username, email: email, password: password }),
+      body: JSON.stringify({ name: name, email: email, password: password }),
     });
     if (data.user_id) {
       return { user: data };
@@ -94,10 +106,10 @@ const AuthAPI = {
     return data;
   },
 
-  async login(username, password) {
-    const data = await apiRequest('users/login/', {
+  async login(email, password) {
+    const data = await apiRequest('auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username: username, password: password }),
+      body: JSON.stringify({ email: email, password: password }),
     });
     if (data.user_id) {
       return { user: data };
@@ -106,7 +118,7 @@ const AuthAPI = {
   },
 
   async me() {
-    return await apiRequest('users/me/');
+    return await apiRequest('auth/me');
   },
 
   async logout() {
@@ -120,7 +132,7 @@ const PostsAPI = {
   async list(page, limit) {
     page = page || 0;
     limit = limit || 10;
-    const data = await apiRequest('posts/?page=' + (page + 1) + '&limit=' + limit);
+    const data = await apiRequest('posts/?page=' + page + '&limit=' + limit);
     var posts = (data.posts || []).map(formatPost);
     var total = data.total || posts.length;
     var hasMore = data.hasMore !== undefined ? data.hasMore : false;
@@ -199,14 +211,15 @@ const PostsAPI = {
     if (location) formData.append('location', location);
     for (var i = 0; i < composeMedia.length; i++) {
       var m = composeMedia[i];
-      if (m.url && m.url.startsWith('data:')) {
+      if (m.file) {
+        // For video files or files from input
+        formData.append('media', m.file);
+      } else if (m.url && m.url.startsWith('data:')) {
         var res = await fetch(m.url);
         var blob = await res.blob();
         var ext = m.url.match(/image\/(\w+)/);
         var filename = 'image.' + (ext ? ext[1] : 'png');
-        formData.append('image', blob, filename);
-      } else if (m.file) {
-        formData.append('image', m.file);
+        formData.append('media', blob, filename);
       }
     }
     const data = await apiRequest('posts/', {
@@ -272,8 +285,12 @@ const UsersAPI = {
   },
 
   async list() {
-    const data = await apiRequest('users/list');
-    return (data.users || []).map(formatUserData);
+    try {
+      const data = await apiRequest('users/list');
+      return (data.users || []).map(formatUserData);
+    } catch(e) {
+      return [];
+    }
   },
 
   async sendSMS(phone) {
@@ -675,7 +692,7 @@ const ListsAPI = {
 function formatPost(p) {
   if (!p || !p.id) return { id: 0, name: '?', handle: '@?', avatar: '?', avatarBg: 'linear-gradient(135deg,#667eea,#764ba2)', text: '', time: '', createdAt: 0, likes: 0, retweets: 0, replies: 0, views: '', liked: false, retweeted: false, bookmarked: false };
   var now = Date.now();
-  var created = p.created_at ? new Date(p.created_at).getTime() : now;
+  var created = parseServerTime(p.created_at);
   var diff = now - created;
   var timeStr;
   if (diff < 60000) timeStr = '刚刚';
@@ -723,8 +740,8 @@ function formatComment(c) {
     avatarBg: c.avatar_bg || 'linear-gradient(135deg,#667eea,#764ba2)',
     avatarUrl: null,
     text: c.content || '',
-    time: formatTime(new Date(c.created_at).getTime()),
-    createdAt: new Date(c.created_at).getTime(),
+    time: formatTime(parseServerTime(c.created_at)),
+    createdAt: parseServerTime(c.created_at),
     likes: c.likes_count || 0,
     liked: false,
   };

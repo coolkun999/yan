@@ -25,16 +25,17 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <!-- PWA Manifest -->
 <link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- Preload critical resources -->
-<link rel="preload" href="css/style.css?v=20260619" as="style">
-<link rel="preload" href="js/app.js?v=20260619" as="script">
-<link rel="stylesheet" href="css/style.css?v=20260619">
-<script src="js/api.js?v=20260620"></script>
+<link rel="preload" href="css/style.css?v=20260627d" as="style">
+<link rel="preload" href="js/app.js?v=20260627d" as="script">
+<link rel="stylesheet" href="css/style.css?v=20260627d">
+<script src="js/api.js?v=20260628"></script>
 <!-- Leaflet 免费地图（OpenStreetMap 瓦片，无需 API Key）-->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<link rel="stylesheet" href="css/leaflet.css">
+<script src="js/leaflet.js"></script>
 </head>
 <body>
 <div class="layout" id="app">
@@ -500,9 +501,9 @@
 </div>
 
 <script src="data/db.js?v=20260611" defer></script>
-<script src="js/auth.js?v=20260611" defer></script>
-<script src="js/app.js?v=20260619" defer></script>
-  <input type="file" id="mediaFileInput" accept="image/*" multiple style="display:none" onchange="handleMediaPick(event)">
+<script src="js/auth.js?v=20260628" defer></script>
+<script src="js/app.js?v=20260627d" defer></script>
+  <input type="file" id="mediaFileInput" accept="image/*,video/*" multiple style="display:none" onchange="handleMediaPick(event)">
 
 <!-- 移动端底部导航栏 -->
 <nav class="mobile-bottom-nav" id="mobileBottomNav">

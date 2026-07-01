@@ -1,8 +1,16 @@
 // ===== 全局错误兜底 =====
 window.addEventListener('error', function(e){
+  // 忽略 Chrome 扩展程序的报错
+  if(e.filename && e.filename.indexOf('chrome-extension://') !== -1) return;
   console.error('[言] 全局错误:', e.message, e.filename, e.lineno);
 });
 window.addEventListener('unhandledrejection', function(e){
+  var msg = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+  // 忽略 Chrome 扩展程序的通信错误
+  if(msg.indexOf('message port closed') !== -1 || msg.indexOf('The message port') !== -1) {
+    e.preventDefault();
+    return;
+  }
   console.error('[言] 未处理的 Promise 错误:', e.reason);
 });
 
@@ -71,6 +79,19 @@ var GIF_DATA=[
   {id:'yes',label:'✅ 同意',emoji:'✅',color:'#1b5e20',keywords:'同意 是 yes agree'},
   {id:'no',label:'❌ 不',emoji:'❌',color:'#b71c1c',keywords:'不 拒绝 no nope'},
   {id:'wow',label:'😱 哇',emoji:'😱',color:'#7c4dff',keywords:'哇 wow 震惊 amazing'},
+];
+
+var EMOJI_CATEGORIES=[
+  {name:'最近使用',icon:'🕐',emojis:[]},
+  {name:'表情',icon:'😀',emojis:'😀😃😄😁😅😂🙂😉😊😍🤩😘😎🥳🤗🤔🧐😇😈🤡💀👻🙈🙉🙊❤️🧡💛💚💙💜🖤🤍💔😢😭😤🤯😳🥺😴🤮🤠🥴🤧🤠'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'手势',icon:'👋',emojis:'👋🤝👏🙌🎯💪🏋️🙋🤷🙆💁'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'人物',icon:'👤',emojis:'👶🧒👦👧🧑👱👨👩👴👵🧓'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'动物',icon:'🐶',emojis:'🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🙈🙉🙊🐔🐧🐦🐤🐣🐥🦆🦅🦉🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐜'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'食物',icon:'🍕',emojis:'🍎🍐🍊🍋🍌🍉🍇🍓🫐🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶️🌽🥕🧄🧅🥔🍠🫘🥜🍞🥐🥖🧀🍳🥩🍗🍖🌭🍔🍟🍕🥪🌮🌯🥗🥙🫔🍜🍝🍲🍛🍣🍱🥟🦪🍤🍙🍚🍘🍥🥠🥮🍢🍡🍧🍨🍦🥧🧁🍰🎂🍮🍬🍭🍫🍿🍩🍪🌰☕🍵🥤🍺🍻🥂🍷🥃🍸🍹'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'旅行',icon:'🚀',emojis:'🏠🏢🏣🏤🏥🏦🏨🏩🏪🏫🏬🏭🏯🏰🗼🗽⛪🕌🛕🕍⛩️🕋⛲⛺🌁🌃🏙️🌄🌅🌆🌇🌉♨️🎪🚂🚃🚄🚅🚆🚇🚈🚉🚊🚝🚞🚋🚌🚍🚎🚐🚑🚒🚓🚔🚕🚖🚗🚘🚙🚚🚛🚜🛴🚲🛵🏍️✈️🛩️🛫🛬🪂💺🚀🛸🛎️🧳'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'活动',icon:'🎉',emojis:'🎃🎄🎆🎇🧨✨🎈🎉🎊🎋🎍🎎🎏🎐🎑🧧🎀🎁🎗️🎟️🎫🎖️🏆🏅🥇🥈🥉⚽⚾🥎🏀🏐🏈🏉🎾🥏🎳🏏🏑🏒🥍🏓🏸🥊🥋🥅⛳⛸️🎣🤿🎽🎿🛷🥌🎯'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'物品',icon:'💡',emojis:'💡🔦🕯🧯🛢💸💵💴💶💷🪙💰💳💎⚖️🪜🧰🪛🔧🔩⚙️🧲🔫💣🧨🪓🔪🗡⚔️🛡🚬⚰️🏺🔮📿🧿💈⚗️🔭🔬🕳🩹🩺💊💉🩸🧬🧫🦠🩻🩼'.split(/(?:)/u).filter(e=>e.trim())},
+  {name:'符号',icon:'✅',emojis:'✅❌⚠️🔴🟠🟡🟢🔵🟣⚫⚪🟤💯🆕🆗🆒🆓🔢🔣🔡🔠🆔🔱📛🔴🟠🟡🟢🔵💜🖤🤍💔❣️💕💞💓💗💖💘💝💘💟☮️✝️☯️🕉☸️✡️🔯🕎♈♉♊♋♌♍♎♏♐♑♒♓⛎🔀🔁🔂▶️⏩⏭⏯◀️⏪⏮🔼⏫🔽⏬⏸⏹⏺⏏🎦🔅🔆📶📳📴♀️♂️⚧✖️➕➖➗🟰♾️‼️⁉️❓❔❕'.split(/(?:)/u).filter(e=>e.trim())},
 ];
 
 
@@ -467,11 +488,6 @@ async function authDoRegister(){
   onAuthSuccess(regResult.user);
 }
 
-function closeAuthModalAndRefresh(){
-  closeAuthModal();
-  // 刷新当前页面
-  if(state && state.currentPage) navigate(state.currentPage);
-}
 // 相对时间格式化
 function formatTime(createdAt){
   if(!createdAt) return '';
@@ -512,8 +528,6 @@ function f(n){if(n>=10000)return(n/10000).toFixed(1)+'万';if(n>=1000)return(n/1
 function vSvg(){return'<svg viewBox="0 0 24 24"><path d="M20.884 13.19c-1.351 2.48-4.001 5.12-8.379 7.67l-.503.3-.504-.3c-4.379-2.55-7.029-5.19-8.382-7.67-1.36-2.5-1.41-4.86-.514-6.67.887-1.79 2.647-2.91 4.601-3.01 1.651-.09 3.368.56 4.798 2.01 1.429-1.45 3.146-2.1 4.796-2.01 1.954.1 3.714 1.22 4.601 3.01.896 1.81.846 4.17-.514 6.67z"/></svg>'}
 function vbSvg(){return'<svg viewBox="0 0 24 24"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88z"/></svg>'}
 function rSvg(){return'<svg viewBox="0 0 24 24"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 7.501 3.858 7.501 7.501 0 3.808-2.851 7.091-6.056 7.765 .005.099.01.197.01.297 0 1.68-1.072 2.96-2.584 3.063C11.51 21.954 11.013 22 10.5 22c-4.394 0-8.75-3.519-8.75-8.5 0-1.085.225-2.107.625-3.025-.001-.075-.014-.155-.014-.237C2.361 10 2.056 10 1.75 10z"/></svg>'}
-function cSvg(){return'<svg viewBox="0 0 24 24"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10h2L6 21H4zm9.248 0v-7h2v7h-2z"/></svg>'}
-function shSvg(){return'<svg viewBox="0 0 24 24"><path d="M12 2.59l5.7 5.7-1.41 1.42L13 6.41V16h-2V6.41l-3.3 3.3-1.41-1.42L12 2.59zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z"/></svg>'}
 function viewsSvg(){return'<svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>'}
 
 // ===== TWEET RENDER =====
@@ -637,9 +651,16 @@ function renderMedia(t){
   if(!t.media || !t.media.length) return '';
   const imgs = t.media;
   const count = imgs.length;
-  const urls = imgs.filter(m=>m.url).map(m=>m.url);
+  // Check if first media is video
+  if(count === 1 && (imgs[0].isVideo || (imgs[0].type && imgs[0].type.startsWith('video/')))){
+    return `<div class="tmedia"><div class="media-single" style="width:100%;border-radius:16px;overflow:hidden"><video src="${imgs[0].url}" controls style="width:100%;max-height:400px;display:block" preload="metadata"></video></div></div>`;
+  }
+  const urls = imgs.filter(m=>m.url && !(m.isVideo || (m.type && m.type.startsWith('video/')))).map(m=>m.url);
   const onclick = urls.length>0?` onclick="openLightbox(${JSON.stringify(urls).replace(/"/g,'&quot;')},0)" style="cursor:pointer"`:'';
   const renderImg = (m, style, idx) => {
+    if(m.isVideo || (m.type && m.type.startsWith('video/'))){
+      return `<div style="${style}overflow:hidden;border-radius:0"><video src="${m.url}" controls style="width:100%;height:100%;object-fit:cover" preload="metadata"></video></div>`;
+    }
     var clickHandler = m.url ? ` onclick="event.stopPropagation();openLightbox(${JSON.stringify(urls).replace(/"/g,'&quot;')},${idx})" style="cursor:pointer"` : '';
     if(m.url) return `<div style="${style}overflow:hidden;border-radius:0"${clickHandler}><img src="${m.url}" style="width:100%;height:100%;object-fit:cover" alt="" loading="lazy"></div>`;
     return `<div style="${style}">${m.icon||'📷'}</div>`;
@@ -794,7 +815,7 @@ function renderHome(){
             <div class="ctools">
               <button class="tb" title="媒体" onclick="document.getElementById('mediaFileInput').click()"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 5.5C3 4.12 4.12 3 5.5 3h13C19.88 3 21 4.12 21 5.5v13c0 1.38-1.12 2.5-2.5 2.5h-13C4.12 21 3 19.88 3 18.5v-13zM5.5 5c-.28 0-.5.22-.5.5v9.09l3.4-3.4a.5.5 0 0 1.7 0l3.06 3.06 2.63-1.32a.5.5 0 0 1.48.04l2.23 1.63V5.5c0-.28-.22-.5-.5-.5h-12zM9 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"></path></svg></button>
               <button class="tb" title="GIF" onclick="toggleGif('home')"><svg viewBox="0 0 24 24"><path d="M19 10.5V8.8h-4.4v6.4h1.7v-2h2v-1.7h-2v-1H19zm-7.3-1.7h1.7v6.4h-1.7V8.8zm-3.6 1.6c.4 0 .9.2 1.2.5l1.2-1C9.9 9.2 9 8.8 8.1 8.8c-1.8 0-3.2 1.4-3.2 3.2s1.4 3.2 3.2 3.2c1 0 1.8-.4 2.4-1.1v-2.5H7.7v1.2h1.2v.6c-.2.1-.5.2-.8.2-.9 0-1.6-.7-1.6-1.6 0-.8.7-1.6 1.6-1.6z"></path></svg></button>
-              <button class="tb" title="投票" onclick="openPollModal()"><svg viewBox="0 0 24 24"><path d="M18 5h-1V3a1 1 0 0 0-2 0v2h-2V3a1 1 0 1 0-2 0v2H9V3a1 1 0 0 0-2 0v2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 0 0 0 2-2V7a2 0 0 0-2-2zM6 19V9h12v10H6zm3-7h2v5H9v-5zm4-3h2v8h-2V9z"></path></svg></button>
+              <button class="tb" title="投票" onclick="openPollModal()"><svg viewBox="0 0 24 24"><path d="M18 5h-1V3a1 1 0 0 0-2 0v2h-2V3a1 1 0 1 0-2 0v2H9V3a1 1 0 0 0-2 0v2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM6 19V9h12v10H6zm3-7h2v5H9v-5zm4-3h2v8h-2V9z"></path></svg></button>
               <button class="tb" onclick="toggleEmoji('home')" title="表情"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM8.5 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-8 6c.6.8 1.6 1.5 3 1.5s2.4-.7 3-1.5l-1-.7c-.3.4-1 .8-2 .8s-1.7-.4-2-.8l-1 .7z"></path></svg></button>
               <button class="tb" onclick="openScheduleModal()" title="安排"><svg viewBox="0 0 24 24"><path d="M7 11h2v2H7v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2zM19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9 2-2-2zm0 16H5V9h14v11z"></path></svg></button>
               <button class="tb" onclick="openLocationModal()" title="位置"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"></path></svg></button>
@@ -833,29 +854,31 @@ function renderHome(){
 
 function renderPromoCard(){
   return `
-    <div class="tweet" style="cursor:default">
+    <div class="tweet" style="cursor:default;border-left:3px solid var(--accent)">
       <div style="padding:0 16px 4px 52px;font-size:13px;color:var(--text2);display:flex;align-items:center;gap:6px">
-        <svg width="14" height="14" fill="var(--text2)" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-2h2v2zm2.07-7.75l-.9.92C12.45 11.9 12 13.5 12 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
-        <span>推广内容</span>
+        <svg width="14" height="14" fill="var(--accent)" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        <span style="color:var(--accent);font-weight:600">官方推荐</span>
       </div>
       <div style="display:flex;gap:12px;padding:0 16px 12px">
-        <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#1a73e8,#4285f4);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;flex-shrink:0">IB</div>
+        <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;flex-shrink:0">言</div>
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px">
-            <span style="font-weight:700;font-size:15px">盈透证券</span>
-            <span style="color:var(--text2);font-size:15px">@IBKR</span>
-            <span style="color:var(--text2);font-size:15px">· 赞助</span>
+            <span style="font-weight:700;font-size:15px">言</span>
+            <svg width="16" height="16" viewBox="0 0 24 24"><path fill="var(--accent)" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.441c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816z"/></svg>
+            <span style="color:var(--text2);font-size:14px">@yan_official</span>
           </div>
-          <div style="margin-top:4px;font-size:15px;line-height:1.6">选择盈透证券，全球交易一站式服务<br>立即注册，享受免费试用！</div>
-          <div style="margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:12px">
-            <div style="font-size:14px;color:var(--text2)">盈透证券香港有限公司受香港证监会监管。投资有风险，入市需谨慎。</div>
-            <div style="margin-top:4px;font-size:13px;color:var(--text2)">来自 interactivebrokers.com.hk</div>
+          <div style="margin-top:6px;font-size:15px;line-height:1.6;color:var(--text)">欢迎来到「言」！分享你的想法，关注感兴趣的人，探索热门话题。</div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+            <span style="padding:4px 10px;background:rgba(29,155,240,0.1);color:var(--accent);border-radius:9999px;font-size:13px">发帖</span>
+            <span style="padding:4px 10px;background:rgba(29,155,240,0.1);color:var(--accent);border-radius:9999px;font-size:13px">关注</span>
+            <span style="padding:4px 10px;background:rgba(29,155,240,0.1);color:var(--accent);border-radius:9999px;font-size:13px">探索</span>
+            <span style="padding:4px 10px;background:rgba(29,155,240,0.1);color:var(--accent);border-radius:9999px;font-size:13px">消息</span>
           </div>
           <div class="tactions" style="margin-top:12px">
-            <button class="ab"><svg viewBox="0 0 24 24"><path d="M1.751 10c0-1.381 1.119-2.5 2.5-2.5h15c1.381 0 2.5 1.119 2.5 2.5v13c0 1.381-1.119 2.5-2.5 2.5h-15c-1.381 0-2.5-1.119-2.5-2.5v-13z"/></svg><span class="ac">12</span></button>
-            <button class="ab"><svg viewBox="0 0 24 24"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88z"/></svg><span class="ac">9</span></button>
-            <button class="ab"><svg viewBox="0 0 24 24"><path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-1.243.07-2.349.78-2.91 1.91-.552 1.12-.633 2.78.479 4.82 1.074 1.97 3.257 4.27 7.129 6.61 3.87-2.34 6.052-4.64 7.126-6.61 1.111-2.04 1.03-3.7.477-4.82-.561-1.13-1.666-1.84-2.908-1.91z"/></svg><span class="ac">182</span></button>
-            <button class="ab"><svg viewBox="0 0 24 24"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10h2L6 21H4zm9.248 0v-7h2v7h-2z"/></svg><span class="ac">408万</span></button>
+            <button class="ab"><svg viewBox="0 0 24 24"><path d="M1.751 10c0-1.381 1.119-2.5 2.5-2.5h15c1.381 0 2.5 1.119 2.5 2.5v13c0 1.381-1.119 2.5-2.5 2.5h-15c-1.381 0-2.5-1.119-2.5-2.5v-13z"/></svg><span class="ac">56</span></button>
+            <button class="ab"><svg viewBox="0 0 24 24"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88z"/></svg><span class="ac">128</span></button>
+            <button class="ab"><svg viewBox="0 0 24 24"><path d="M20.884 13.19c-1.351 2.48-4.001 5.12-8.379 7.67l-.503.3-.504-.3c-4.379-2.55-7.029-5.19-8.382-7.67-1.36-2.5-1.41-4.86-.514-6.67.887-1.79 2.647-2.91 4.601-3.01 1.651-.09 3.368.56 4.798 2.01 1.429-1.45 3.146-2.1 4.796-2.01 1.954.1 3.714 1.22 4.601 3.01.896 1.81.846 4.17-.514 6.67z"/></svg><span class="ac">2.3k</span></button>
+            <button class="ab"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg><span class="ac">1.2万</span></button>
           </div>
         </div>
       </div>
@@ -863,44 +886,54 @@ function renderPromoCard(){
 }
 
 function renderForYouFeed(){
-  const promoted = renderPromoCard();
+  var promoted = renderPromoCard();
 
-  // 如果 API 可用，异步加载（Django 用 session cookie，不需要 _apiUser）
+  // 如果 API 可用，异步加载
   if(typeof PostsAPI !== 'undefined'){
     loadForYouFromAPI();
     return promoted + '<div id="apiLoading">' + renderSkeleton(3) + '</div>';
   }
 
   // 回退：使用本地 DB 数据
-  const muted = DB.mutedUsers || [];
-  const blocked = DB.blockedUsers || [];
-  const visibleTweets = DB.tweets.filter(t => !muted.includes(t.handle) && !blocked.includes(t.handle));
-  visibleTweets.sort((a,b)=> (b.createdAt||0) - (a.createdAt||0));
-  const start = 0;
-  const end = (state.homePage + 1) * state.homePageSize;
-  const pageTweets = visibleTweets.slice(start, end);
+  if(typeof DB === 'undefined' || !DB || !DB.tweets){
+    return promoted + '<div id="apiLoading">' + renderSkeleton(3) + '</div>';
+  }
+  var muted = DB.mutedUsers || [];
+  var blocked = DB.blockedUsers || [];
+  var visibleTweets = DB.tweets.filter(function(t){ return muted.indexOf(t.handle)===-1 && blocked.indexOf(t.handle)===-1; });
+  visibleTweets.sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+  var start = 0;
+  var end = (state.homePage + 1) * state.homePageSize;
+  var pageTweets = visibleTweets.slice(start, end);
   state.homeHasMore = end < visibleTweets.length;
-  return promoted + pageTweets.map(t=>renderTweet(t)).join('') + renderLoadMoreBtn('home');
+  return promoted + pageTweets.map(function(t){return renderTweet(t);}).join('') + renderLoadMoreBtn('home');
 }
 
 // 从 API 加载帖子
 async function loadForYouFromAPI(){
+  if(state._justPosted){ return; }
   try {
-    const data = await PostsAPI.list(state.homePage, state.homePageSize);
-    const feed = document.getElementById('homeFeed');
+    var feed = document.getElementById('homeFeed');
     if(!feed) return;
-    const promoted = renderPromoCard();
-    // PostsAPI.list 已通过 formatPost 转换为前端格式，直接使用
-    const tweets = data.posts;
+    var promoted = renderPromoCard();
+    var loadTimeout = setTimeout(function(){
+      if(feed.querySelector('#apiLoading')){
+        feed.innerHTML = promoted + '<div style="padding:32px;text-align:center;color:var(--text2)"><p>加载超时，请检查网络</p><button onclick="loadForYouFromAPI()" style="margin-top:12px;padding:8px 16px;border:1px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);cursor:pointer">重试</button></div>';
+      }
+    }, 10000);
+    var data = await PostsAPI.list(state.homePage, state.homePageSize);
+    clearTimeout(loadTimeout);
+    var tweets = data.posts;
     state.homeHasMore = data.hasMore;
-    feed.innerHTML = promoted + tweets.map(t=>renderTweet(t)).join('') + (data.hasMore ? renderLoadMoreBtn('home') : '');
+    var html = promoted + tweets.map(function(t){ return renderTweet(t); }).join('') + (data.hasMore ? renderLoadMoreBtn('home') : '');
+    feed.innerHTML = html;
     initEmojiPicker();
     initHomeEmojiPicker();
   } catch(err) {
     console.error('[言] API 加载失败:', err.message);
-    const feed = document.getElementById('homeFeed');
+    var feed = document.getElementById('homeFeed');
     if(feed) {
-      feed.innerHTML = '<div class="empty-state"><h3>加载失败</h3><p>' + err.message + '</p></div>';
+      feed.innerHTML = '<div class="empty-state"><h3>加载失败</h3><p>' + err.message + '</p><button onclick="loadForYouFromAPI()" style="margin-top:12px;padding:8px 16px;border:1px solid var(--accent);border-radius:8px;background:transparent;color:var(--accent);cursor:pointer">重试</button></div>';
     }
   }
 }
@@ -1022,113 +1055,73 @@ function updateCharCount(textareaId, countId){
     counter.style.display = 'none';
   }
 }
+
+// 发帖（主页输入框）
 async function homePost(){
   if(!requireLogin()) return;
-  const ta = document.getElementById('homeCompose');
-  const btn = document.getElementById('homePostBtn');
+  var ta = document.getElementById('homeCompose');
+  var btn = document.getElementById('homePostBtn');
   if(!ta || !btn) return;
-  const v = ta.value.trim();
-  const hasMedia = state.composeMedia && state.composeMedia.length > 0;
+  var v = ta.value.trim();
+  var hasMedia = state.composeMedia && state.composeMedia.length > 0;
   if(!v && !hasMedia) return;
 
+  console.log('[言] 开始发帖, 内容:', v.substring(0,30));
   btn.disabled = true;
   btn.textContent = '发送中...';
+  state._justPosted = true;
 
-  const u = currentUser() || {};
-
-  // 尝试 API 发帖
-  if(typeof PostsAPI !== 'undefined'){
-    try {
-      const media = (state.composeMedia||[]).map(m=>({url:m.url}));
-      var newPost;
-      if(media.length > 0){
-        newPost = await PostsAPI.createWithMedia(v, state.composeMedia, state.selectedLocation);
-      } else {
-        newPost = await PostsAPI.create(v, media, state.selectedLocation);
-      }
-      // PostsAPI.create 已经通过 formatPost 转换格式
-      const t = {
-        id: newPost.id,
-        name: newPost.name || u.name,
-        handle: newPost.handle || u.handle,
-        verified: !!newPost.verified,
-        time: '刚刚',
-        createdAt: Date.now(),
-        text: newPost.text || v,
-        avatar: ((newPost.name||u.name||'用')).slice(0,1),
-        avatarBg: newPost.avatarBg || u.avatarBg || 'linear-gradient(135deg,#667eea,#764ba2)',
-        avatarUrl: newPost.avatarUrl || null,
-        likes: 0, retweets: 0, replies: 0, views: '0',
-        liked: false, retweeted: false, bookmarked: false,
-        media: newPost.media || []
-      };
-      prependTweetToFeed(t);
-      ta.value = '';
-      btn.disabled = false;
-      btn.textContent = '发帖';
-      clearComposeMedia();
-      state.selectedLocation = null;
-      const locTag = document.getElementById('selectedLocationTag'); if(locTag) locTag.remove();
-      return;
-    } catch(err) {
-      console.error('[言] API 发帖失败:', err.message);
-      showToast('发帖失败: ' + err.message, 'error');
-      btn.disabled = false;
-      btn.textContent = '发帖';
-      return;
+  try {
+    var newPost;
+    if(hasMedia){
+      newPost = await PostsAPI.createWithMedia(v, state.composeMedia, state.selectedLocation);
+    } else {
+      newPost = await PostsAPI.create(v, null, state.selectedLocation);
     }
+
+    console.log('[言] API返回:', newPost ? ('id='+newPost.id+' text='+(newPost.text||'').substring(0,20)) : 'null');
+
+    if(!newPost || !newPost.id){
+      throw new Error('服务器没有返回帖子数据');
+    }
+
+    prependTweetToFeed(newPost);
+    var feed = document.getElementById('homeFeed');
+    
+
+    ta.value = '';
+    clearComposeMedia();
+    state.selectedLocation = null;
+    var locTag = document.getElementById('selectedLocationTag');
+    if(locTag) locTag.remove();
+    showToast('发帖成功', 'success');
+    console.log('[言] 发帖完成, id:', newPost.id);
+    setTimeout(function(){ state._justPosted = false; }, 3000);
+
+  } catch(err) {
+    console.error('[言] 发帖失败:', err.message, err);
+    showToast('发帖失败: ' + (err.message || '未知错误'), 'error');
   }
 
-  // API 不可用
-  showToast('服务器连接失败，无法发帖', 'error');
   btn.disabled = false;
   btn.textContent = '发帖';
-  return;
-
-  // (以下本地代码已废弃)
-  const viewsOptions=['15','28','47','89','124','203'];
-  const t = {id:Date.now(),name:u.name||'用户',handle:u.handle||'@user',verified:u.verified||false,time:"刚刚",createdAt:Date.now(),text:v,avatar:(u.name||'用').slice(0,1),avatarBg:u.avatarBg||"linear-gradient(135deg,#667eea,#764ba2)",likes:0,retweets:0,replies:0,views:viewsOptions[Math.floor(Math.random()*viewsOptions.length)],liked:false,retweeted:false,bookmarked:false};
-  if(state.composeMedia && state.composeMedia.length > 0){
-    t.media = state.composeMedia.map(m=>({url:m.url}));
-  }
-  if(state.selectedLocation){
-    t.location = state.selectedLocation;
-  }
-  DB.tweets.unshift(t);
-  u.posts = (u.posts||0) + 1;
-  try {
-    const allUsers = JSON.parse(localStorage.getItem('yan_auth_users')||'{}');
-    if(allUsers[u.identifier]){ allUsers[u.identifier].posts = u.posts; localStorage.setItem('yan_auth_users', JSON.stringify(allUsers)); }
-    setSession(u);
-  } catch(e) { console.warn('localStorage 写入失败', e); }
-  LS.save();
-  ta.value = '';
-  btn.disabled = true;
-  btn.textContent = '发帖';
-  clearComposeMedia();
-  state.selectedLocation = null;
-  const locTag = document.getElementById('selectedLocationTag'); if(locTag) locTag.remove();
-  state.homePage = 0;
-  state.homeHasMore = true;
-  prependTweetToFeed(t);
 }
 
 // 将新帖插入 feed 顶部（增量更新，避免全量 renderHome）
 function prependTweetToFeed(tweet){
-  const feed = document.getElementById('homeFeed');
-  if(!feed) return;
-  // 移除"已加载全部内容"提示（如果有）
-  const endMarker = feed.querySelector('.load-more-container');
-  // 插入新帖
-  const tweetHtml = renderTweet(tweet);
+  var feed = document.getElementById('homeFeed');
+  if(!feed){ console.warn('[言] homeFeed不存在!'); return; }
+  var tweetHtml = renderTweet(tweet);
+  console.log('[言] renderTweet返回长度:', tweetHtml.length, '前50字符:', tweetHtml.substring(0,50));
+  if(!tweetHtml || tweetHtml.length < 10){ console.error('[言] renderTweet返回空!'); return; }
+  var endMarker = feed.querySelector('.load-more-container');
   if(endMarker){
     endMarker.insertAdjacentHTML('beforebegin', tweetHtml);
   } else {
     feed.insertAdjacentHTML('afterbegin', tweetHtml);
   }
-  // 重新初始化 emoji picker
+  console.log('[言] DOM插入完成, feed子元素数:', feed.children.length);
   initEmojiPicker();
-  // 滚动到顶部看新帖
   window.scrollTo(0, 0);
 }
 
@@ -1173,7 +1166,7 @@ function fixStaticTweetTimes(){
   });
 }
 
-const LS = {
+var LS = {
   KEY: 'yan_data_v2',
   save(){
     const safeTweets = this._buildSafeTweets();
@@ -1237,22 +1230,17 @@ const LS = {
     try {
       const json = JSON.stringify(data);
       localStorage.setItem(LS.KEY, json);
-      console.log('[言] LS.save() 成功，数据大小:', (json.length / 1024).toFixed(1) + 'KB, userTweets:', safeTweets.length, '条');
     } catch(e) {
       LS._handleSaveError(e, safeTweets, tweetStates);
     }
   },
   _handleSaveError(e, safeTweets, tweetStates){
-    console.error('[言] LS.save() 失败:', e.message, e.name);
-    // 任何错误都尝试降级保存，不限于 QuotaExceededError
-    // 例如 TypeError (JSON.stringify 循环引用) 也会导致主保存失败
     LS._tryMinimalSave(safeTweets, tweetStates);
   },
   _tryMinimalSave(safeTweets, tweetStates){
     try {
       const minimal = { _v:2, tweetStates, bookmarks: DB.bookmarks, userTweets: safeTweets };
       localStorage.setItem(LS.KEY, JSON.stringify(minimal));
-      console.warn('[言] LS.save() 配额超限，已用精简模式保存');
       showToast('存储空间紧张，已开启精简模式', 3000);
     } catch(e2) {
       LS._tryUltraMinimalSave(safeTweets);
@@ -1272,10 +1260,8 @@ const LS = {
         }))
       };
       localStorage.setItem(LS.KEY, JSON.stringify(ultraMin));
-      console.warn('[言] LS.save() 极限精简模式，仅保留用户帖子文本');
       showToast('存储空间紧张，仅保存了核心数据', 3000);
     } catch(e3) {
-      console.error('[言] LS.save() 全部失败，localStorage 可能已满');
       showToast('存储空间不足，部分数据可能无法保存', 4000);
     }
   },
@@ -1285,51 +1271,31 @@ const LS = {
       if(!raw) return null;
       const d = JSON.parse(raw);
       if(!d._v || d._v < 2) return null;
-      console.log('[言] LS.load() 成功，userTweets:', (d.userTweets?.length||0) + '条，tweetStates:', (d.tweetStates?.length||0) + '条');
       return d;
     }catch(e){
-      console.error('[言] LS.load() 失败:', e.message);
       return null;
     }
   },
-  clear(){ try{ localStorage.removeItem(LS.KEY); localStorage.removeItem('yan_data_v1'); localStorage.removeItem('yan_utweets_bak'); }catch(e){} }
+  clear(){ try{ localStorage.removeItem(LS.KEY); }catch(e){} }
 };
 
 // 启动时加载持久化数据
 (function loadPersistedData(){
-  // 为静态帖子补充动态时间戳
   fixStaticTweetTimes();
-  
-  // 清除旧版本缓存
-  try{ localStorage.removeItem('yan_data_v1'); }catch(e){}
 
   const saved = LS.load();
   if(saved){
-    // 【先】把用户自己发的新帖追加进去（必须先于 tweetStates 合并）
-    // 注意：userTweets 已按发帖顺序降序排列（最新在前），需要反向 unshift 保持正确顺序
     let utweets = saved.userTweets;
-    // 主 key 没有 userTweets？尝试备份 key 恢复
-    if(!utweets || utweets.length === 0){
-      try {
-        const bak = localStorage.getItem('yan_utweets_bak');
-        if(bak){ utweets = JSON.parse(bak); console.log('[言] 从备份恢复了 '+utweets.length+' 条用户帖子'); }
-      } catch(e){}
-    }
     if(utweets && utweets.length > 0){
       const toInsert = utweets.filter(ut => !DB.tweets.find(x=>x.id===ut.id));
-      // 从旧到新依次 unshift，确保最新帖子在最前面
       for(let i = toInsert.length - 1; i >= 0; i--){
         DB.tweets.unshift(toInsert[i]);
       }
-      console.log('[言] 已恢复 '+toInsert.length+' 条用户帖子');
     }
-    // 【后】把用户互动状态合并回 db.js 的帖子（现在 DB.tweets 已包含用户新帖）
     if(saved.tweetStates){
-      let matched = 0, unmatched = 0;
       saved.tweetStates.forEach(s=>{
         const t = DB.tweets.find(x=>x.id===s.id);
         if(t){
-          matched++;
           t.liked = s.liked;
           t.retweeted = s.retweeted;
           t.bookmarked = s.bookmarked;
@@ -1338,11 +1304,8 @@ const LS = {
           t.replies = s.replies;
           if(s.pinned) t.pinned = s.pinned;
           if(s.poll && t.poll){ t.poll.voted = s.poll.voted; t.poll.options = s.poll.options; }
-        } else {
-          unmatched++;
         }
       });
-      console.log('[言] tweetStates 合并完成，匹配:'+matched+', 未匹配:'+unmatched);
     }
     if(saved.bookmarks) DB.bookmarks = saved.bookmarks;
     if(saved.replies) DB.replies = saved.replies;
@@ -1353,20 +1316,12 @@ const LS = {
     if(saved.mutedUsers) DB.mutedUsers = saved.mutedUsers;
     if(saved.blockedUsers) DB.blockedUsers = saved.blockedUsers;
     if(saved.searchHistory) state.searchHistory = saved.searchHistory;
-    else {
-      // 兼容旧版单独存储
-      try {
-        const sh = localStorage.getItem('yan_search_history');
-        if(sh) state.searchHistory = JSON.parse(sh);
-      } catch(e){}
-    }
     if(saved.communities) saved.communities.forEach(sc => {
       const c = COMMUNITIES_DATA.find(x => x.id === sc.id);
       if(c) c.joined = sc.joined;
     });
-    if(saved.adsData) { ADS_DATA.length = 0; ADS_DATA.push(...saved.adsData); }
-    if(saved.spacesData) { SPACES_DATA.length = 0; SPACES_DATA.push(...saved.spacesData); }
-    console.log('[言] v2 数据加载完成');
+    if(saved.adsData && typeof ADS_DATA !== 'undefined') { ADS_DATA.length = 0; ADS_DATA.push(...saved.adsData); }
+    if(saved.spacesData && typeof SPACES_DATA !== 'undefined') { SPACES_DATA.length = 0; SPACES_DATA.push(...saved.spacesData); }
   }
 })();
 
@@ -1557,10 +1512,6 @@ function switchExploreTab(tab){
   state.exploreTab = tab;
   renderExplore();
 }
-function switchExploreFilter(el,cat){
-  document.querySelectorAll('.explore-filter').forEach(f=>f.classList.remove('active'));
-  el.classList.add('active');
-}
 function searchExplore(q){
   if(!q) return;
   navigate('search',q);
@@ -1690,10 +1641,6 @@ async function markAllNotificationsRead(){
   } catch(e){}
   renderNotifications();
 }
-function showNotifFilterMenu(){
-  body.innerHTML='<div class="d-item" onclick="closeMoreMenu()"><svg viewBox="0 0 24 24"><path d="M19.993 9.042C19.48 5.017 16.054 2 11.996 2s-7.49 3.021-7.999 7.051L2.866 18H7.1c.463 2.282 2.481 4 4.9 4s4.437-1.718 4.9-4h4.236l-1.143-8.958z"/></svg> 所有通知</div><div class="d-item" onclick="closeMoreMenu()"><svg viewBox="0 0 24 24"><path d="M5.651 19h12.698c-.337-1.8-1.023-3.21-1.945-4.19C15.318 13.65 13.838 13 12 13s-3.317.65-4.404 1.81c-.922.98-1.608 2.39-1.945 4.19z"/></svg> 新粉丝</div><div class="d-item" onclick="closeMoreMenu()"><svg viewBox="0 0 24 24"><path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-1.243.07-2.349.78-2.91 1.91-.552 1.12-.633 2.78.479 4.82 1.074 1.97 3.257 4.27 7.129 6.61 3.87-2.34 6.052-4.64 7.126-6.61 1.111-2.04 1.03-3.7.477-4.82-.561-1.13-1.666-1.84-2.908-1.91z"/></svg> 喜欢</div><div class="d-item" onclick="closeMoreMenu()"><svg viewBox="0 0 24 24"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88z"/></svg> 转帖</div><div class="d-item" onclick="closeMoreMenu()"><svg viewBox="0 0 24 24"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 7.501 3.858 7.501 7.501 0 3.808-2.851 7.091-6.056 7.765 .005.099.01.197.01.297 0 1.68-1.072 2.96-2.584 3.063C11.51 21.954 11.013 22 10.5 22c-4.394 0-8.75-3.519-8.75-8.5 0-1.085.225-2.107.625-3.025-.001-.075-.014-.155-.014-.237C2.361 10 2.056 10 1.75 10z"/></svg> 回复和提及</div><div class="d-divider"></div><div class="d-item" onclick="openNotifSettings()"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg> 通知设置</div>';
-  document.getElementById('moreModal').classList.add('active');
-}
 function renderPushNotifCard(){
   return `
     <div class="push-notif-card" id="pushNotifCard">
@@ -1748,11 +1695,7 @@ function switchNotifTab(tab){
   state.notifTab = tab;
   renderNotifications();
 }
-function markAllNotificationsRead(){
-  DB.notifications.forEach(n=>{ n.unread = false; });
-  LS.save();
-  renderNotifications();
-}
+
 function openNotifMore(e){
   e.stopPropagation();
   // 移除已有的菜单
@@ -1983,24 +1926,6 @@ function getDateLabelISO(isoStr){
   if(diffDays < 7) return weekdays[d.getDay()];
   return d.toLocaleDateString('zh-CN');
 }
-function getDateKey(timeStr){
-  if(timeStr.includes('今天')) return 'today';
-  if(timeStr.includes('昨天')) return 'yesterday';
-  if(timeStr.includes('周一')||timeStr.includes('周二')||timeStr.includes('周三')||timeStr.includes('周四')||timeStr.includes('周五')||timeStr.includes('周六')||timeStr.includes('周日')) return 'week';
-  return 'other';
-}
-function getDateLabel(timeStr){
-  if(timeStr.includes('今天')) return '今天';
-  if(timeStr.includes('昨天')) return '昨天';
-  if(timeStr.includes('周一')) return '周一';
-  if(timeStr.includes('周二')) return '周二';
-  if(timeStr.includes('周三')) return '周三';
-  if(timeStr.includes('周四')) return '周四';
-  if(timeStr.includes('周五')) return '周五';
-  if(timeStr.includes('周六')) return '周六';
-  if(timeStr.includes('周日')) return '周日';
-  return '更早';
-}
 function toggleEmojiPicker(){
   document.getElementById('emojiPicker').classList.toggle('show');
 }
@@ -2145,22 +2070,6 @@ function clearAllBookmarks(){
   div.innerHTML = `<div style="font-size:15px;font-weight:600;margin-bottom:12px">确认清除全部书签？</div><div style="display:flex;gap:12px;justify-content:center"><button onclick="document.getElementById('confirmBookmarkClear').remove()" style="padding:8px 20px;border-radius:9999px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:14px">取消</button><button onclick="document.getElementById('confirmBookmarkClear').remove();DB.bookmarks.forEach(id=>{const t=DB.tweets.find(x=>x.id===id);if(t)t.bookmarked=false;});DB.bookmarks=[];showToast('已清除全部书签');renderBookmarks();" style="padding:8px 20px;border-radius:9999px;border:none;background:#f4212e;color:#fff;cursor:pointer;font-size:14px;font-weight:700">清除</button></div>`;
   document.body.appendChild(div);
   setTimeout(()=>{if(document.getElementById('confirmBookmarkClear'))document.getElementById('confirmBookmarkClear').remove();},5000);
-}
-function renderPlaceholderPage(title,subtitle,icon){
-  const main = document.getElementById('mainContent');
-  main.innerHTML = `
-    <div class="ct">
-      <div class="main-header">
-        <button class="back-btn" onclick="navigate('home')"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
-        <div class="page-title">${title}</div>
-      </div>
-    </div>
-    <div class="empty-state">
-      ${icon}
-      <h3>${title}</h3>
-      <p>${subtitle}</p>
-    </div>
-  `;
 }
 function renderCommunities(){
   const main = document.getElementById('mainContent');
@@ -2688,20 +2597,6 @@ function renderProfileReply(r){
       </div>
     </div>`;
 }
-function renderVerifyBanner(){
-  return `
-    <div class="verif-banner" id="verifBanner">
-      <div class="verif-banner-content">
-        <h3>你尚未通过认证 <span style="color:var(--accent);display:inline-flex;vertical-align:middle"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="var(--accent)" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.441c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816z"/></svg></span></h3>
-        <p>通过认证即可获得推广回复、分析、免广告浏览等功能。立即升级你的个人资料。</p>
-        <button class="verif-banner-btn" onclick="navigate('premium')">获得认证</button>
-      </div>
-      <button class="verif-banner-close" onclick="document.getElementById('verifBanner').style.display='none'">
-        <svg viewBox="0 0 24 24"><path d="M10.59 12L4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z"/></svg>
-      </button>
-    </div>
-  `;
-}
 
 // ===== USER PROFILE =====
 function renderUserProfile(handle){
@@ -3001,6 +2896,13 @@ function renderSettings(){
         <div class="settings-section-title">内容</div>
         <div class="settings-item">
           <div class="settings-item-info"><h3>语言</h3><p>中文</p></div>
+          <svg width="20" height="20" fill="var(--text2)" viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">下载</div>
+        <div class="settings-item" onclick="window.open('/yan-app.html','_blank')">
+          <div class="settings-item-info"><h3>📱 下载 APP</h3><p>获取言 Android 客户端</p></div>
           <svg width="20" height="20" fill="var(--text2)" viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
         </div>
       </div>
@@ -3493,7 +3395,7 @@ function toggleFollowItem(btn, handle){
 }
 
 // renderFollowingFeed 使用 API 数据
-function loadFollowStates(){ /* 已改为 API 管理，无需 localStorage */ }
+
 
 // ===== LIKERS LIST =====
 function openLikersModal(postId){
@@ -3830,21 +3732,55 @@ function showRetweetMenu(id,btn){
   setTimeout(()=>{document.addEventListener('click',function rm(e){if(!menu.contains(e.target)){menu.remove();document.removeEventListener('click',rm)}}) },10);
 }
 function doNormalRetweet(id){
+  if(!requireLogin()) return;
   const t=DB.tweets.find(x=>x.id===id);
   if(!t)return;
-  t.retweeted=!t.retweeted;
+  const wasRetweeted = t.retweeted;
+  // Optimistic update
+  t.retweeted=!wasRetweeted;
   t.retweets+=t.retweeted?1:-1;
   LS.save();
-  // 模拟收到转帖通知
-  if(t.retweeted && t.handle !== (currentUser()||{}).handle){
-    addNotification('retweet','转帖了你的帖子',{target:t.text.length>20?t.text.slice(0,20)+'...':t.text,tweetId:t.id});
-  }
   // 刷新当前页面以更新UI
   if(state.currentPage==='home')renderHome();
   else if(state.currentPage==='post')renderPostDetail(id);
   else if(state.currentPage==='profile')renderProfile();
   else if(state.currentPage==='bookmarks')renderBookmarks();
   else if(state.currentPage==='explore')renderExplore();
+  // Call API
+  if(wasRetweeted){
+    RepostsAPI.delete(id).catch(function(e){
+      console.error('取消转帖失败:', e);
+      // Revert on error
+      t.retweeted=true;
+      t.retweets++;
+      LS.save();
+      if(state.currentPage==='home')renderHome();
+    });
+  } else {
+    RepostsAPI.create(id).then(function(data){
+      if(data && data.error){
+        // Revert on error
+        t.retweeted=false;
+        t.retweets--;
+        LS.save();
+        showToast(data.error, 'error');
+        if(state.currentPage==='home')renderHome();
+      } else {
+        // 模拟收到转帖通知
+        if(t.handle !== (currentUser()||{}).handle){
+          addNotification('retweet','转帖了你的帖子',{target:t.text.length>20?t.text.slice(0,20)+'...':t.text,tweetId:t.id});
+        }
+      }
+    }).catch(function(e){
+      console.error('转帖失败:', e);
+      // Revert on error
+      t.retweeted=false;
+      t.retweets--;
+      LS.save();
+      showToast('转帖失败', 'error');
+      if(state.currentPage==='home')renderHome();
+    });
+  }
 }
 function openQuoteModal(id){
   state.quoteTweetId=id;
@@ -3964,68 +3900,35 @@ function submitPost(){
   const u = currentUser() || {};
 
   if(state.editingTweetId){
-    // 编辑已有帖子 — 暂不支持API编辑，保留本地
     const t = DB.tweets.find(x=>x.id===state.editingTweetId);
     if(t){ t.text = v; t.edited = true; LS.save(); }
     state.editingTweetId = null;
     document.getElementById('modalPostBtn').textContent = '发帖';
-  } else {
-    // 优先走 API 创建帖子
-    if(typeof PostsAPI !== 'undefined'){
-      var btn = document.getElementById('modalPostBtn');
-      if(btn){ btn.disabled = true; btn.textContent = '发送中...'; }
-
-      // 检查是否有图片需要上传
-      var hasImage = state.composeMedia && state.composeMedia.length > 0 && state.composeMedia[0].url;
-      if(hasImage){
-        // FormData 方式上传图片
-        PostsAPI.createWithMedia(v, state.composeMedia, state.selectedLocation).then(function(post){
-          closePostModal();
-          showToast('发帖成功', 'success');
-          if(state.currentPage==='home') renderHome();
-          else if(state.currentPage==='profile') renderProfile();
-        }).catch(function(err){
-          showToast('发帖失败: ' + err.message, 'error');
-          if(btn){ btn.disabled = false; btn.textContent = '发帖'; }
-        });
-      } else {
-        // 纯文本发帖
-        PostsAPI.create(v, null, state.selectedLocation).then(function(post){
-          closePostModal();
-          showToast('发帖成功', 'success');
-          if(state.currentPage==='home') renderHome();
-          else if(state.currentPage==='profile') renderProfile();
-        }).catch(function(err){
-          showToast('发帖失败: ' + err.message, 'error');
-          if(btn){ btn.disabled = false; btn.textContent = '发帖'; }
-        });
-      }
-      return;
-    }
-
-    // 本地回退
-    const viewsOptions=['12','32','58','103','156','234'];
-    const t={
-      id:Date.now(), name:u.name||'用户', handle:u.handle||'@user',
-      verified:u.verified||false, time:'刚刚', createdAt:Date.now(),
-      text:v, avatar:(u.name||'用').slice(0,1),
-      avatarBg:u.avatarBg||'linear-gradient(135deg,#667eea,#764ba2)',
-      likes:0,retweets:0,replies:0,
-      views:viewsOptions[Math.floor(Math.random()*viewsOptions.length)],
-      liked:false,retweeted:false,bookmarked:false
-    };
-    if(state.composeMedia && state.composeMedia.length > 0){
-      t.media = state.composeMedia.map(m=>({url:m.url}));
-    }
-    if(state.selectedLocation){ t.location = state.selectedLocation; }
-    DB.tweets.unshift(t);
-    LS.save();
+    closePostModal();
+    if(state.currentPage==='home') loadForYouFromAPI();
+    else if(state.currentPage==='profile') renderProfile();
+    return;
   }
-  closePostModal();
-  state.selectedLocation = null;
-  const locTag = document.getElementById('selectedLocationTag'); if(locTag) locTag.remove();
-  if(state.currentPage==='home'){renderHome();}
-  else if(state.currentPage==='profile'){renderProfile();}
+
+  var btn = document.getElementById('modalPostBtn');
+  if(btn){ btn.disabled = true; btn.textContent = '发送中...'; }
+
+  var doCreate = hasMedia
+    ? PostsAPI.createWithMedia(v, state.composeMedia, state.selectedLocation)
+    : PostsAPI.create(v, null, state.selectedLocation);
+
+  doCreate.then(function(post){
+    closePostModal();
+    showToast('发帖成功', 'success');
+    if(state.currentPage==='home'){
+      prependTweetToFeed(post);
+    } else if(state.currentPage==='profile') renderProfile();
+  }).catch(function(err){
+    console.error('[言] 模态发帖失败:', err);
+    showToast('发帖失败: ' + (err.message || '未知错误'), 'error');
+  }).finally(function(){
+    if(btn){ btn.disabled = false; btn.textContent = '发帖'; }
+  });
 }
 function openShareModal(id){
   document.getElementById('shareModal').classList.add('active');
@@ -4175,20 +4078,8 @@ function closeAllDropdowns(){
 }
 
 // ===== EMOJI PICKER =====
-const EMOJI_CATEGORIES=[
-  {name:'最近使用',icon:'🕐',emojis:[]},
-  {name:'表情',icon:'😀',emojis:'😀😃😄😁😅😂🙂😉😊😍🤩😘😎🥳🤗🤔🧐😇😈🤡💀👻🙈🙉🙊❤️🧡💛💚💙💜🖤🤍💔😢😭😤🤯😳🥺😴🤮🤠🥴🤧🤠'.split(/(?:)/u).filter(e=>e.trim())},
-  {name:'手势',icon:'👋',emojis:'👋🤝👏🙌🎯💪🏋️🙋🤷🙆💁'.split(/(?:)/u).filter(e=>e.trim())},
-  {name:'人物',icon:'👤',emojis:'👶🧒👦👧🧑👱👨👩👴👵🧓'.split(/(?:)/u).filter(e=>e.trim())},
-  {name:'动物',icon:'🐶',emojis:'🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🙈🙉🙊🐔🐧🐦🐤🐣🐥🦆🦅🦉🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐜'.split(/(?:)/u).filter(e=>e.trim())},
-  {name:'食物',icon:'🍕',emojis:'🍎🍐🍊🍋🍌🍉🍇🍓🫐🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶️🌽🥕🧄🧅🥔🍠🫘🥜🍞🥐🥖🧀🍳🥩🍗🍖🌭🍔🍟🍕🥪🌮🌯🥗🥙🫔🍜🍝🍲🍛🍣🍱🥟🦪🍤🍙🍚🍘🍥🥠🥮🍢🍡🍧🍨🍦🥧🧁🍰🎂🍮🍬🍭🍫🍿🍩🍪🌰☕🍵🥤🍺🍻🥂🍷🥃🍸🍹'.split(/(?:)/u).filter(e=>e.trim())},
-  {name:'旅行',icon:'🚀',emojis:'🏠🏢🏣🏤🏥🏦🏨🏩🏪🏫🏬🏭🏯🏰🗼🗽⛪🕌🛕🕍⛩️🕋⛲⛺🌁🌃🏙️🌄🌅🌆🌇🌉♨️🎪🚂🚃🚄🚅🚆🚇🚈🚉🚊🚝🚞🚋🚌🚍🚎🚐🚑🚒🚓🚔🚕🚖🚗🚘🚙🚚🚛🚜🛴🚲🛵🏍️✈️🛩️🛫🛬🪂💺🚀🛸🛎️🧳'.split(/(?:)/u).filter(e=>e.trim())},
-  {name:'活动',icon:'🎉',emojis:'🎃🎄🎆🎇🧨✨🎈🎉🎊🎋🎍🎎🎏🎐🎑🧧🎀🎁🎗️🎟️🎫🎖️🏆🏅🥇🥈🥉⚽⚾🥎🏀🏐🏈🏉🎾🥏🎳🏏🏑🏒🥍🏓🏸🥊🥋🥅⛳⛸️🎣🤿🎽🎿🛷🥌🎯'.split(/(?:)/u).filter(e=>e.trim())},
-  {name:'物品',icon:'💡',emojis:'💡🔦🕯🧯🛢💸💵💴💶💷🪙💰💳💎⚖️🪜🧰🪛🔧🔩⚙️🧲🔫💣🧨🪓🔪🗡⚔️🛡🚬⚰️🏺🔮📿🧿💈⚗️🔭🔬🕳🩹🩺💊💉🩸🧬🧫🦠🩻🩼'.split(/(?:)/u).filter(e=>e.trim())},
-  {name:'符号',icon:'✅',emojis:'✅❌⚠️🔴🟠🟡🟢🔵🟣⚫⚪🟤💯🆕🆗🆒🆓🔢🔣🔡🔠🆔🔱📛🔴🟠🟡🟢🔵💜🖤🤍💔❣️💕💞💓💗💖💘💝💘💟☮️✝️☯️🕉☸️✡️🔯🕎♈♉♊♋♌♍♎♏♐♑♒♓⛎🔀🔁🔂▶️⏩⏭⏯◀️⏪⏮🔼⏫🔽⏬⏸⏹⏺⏏🎦🔅🔆📶📳📴♀️♂️⚧✖️➕➖➗🟰♾️‼️⁉️❓❔❕'.split(/(?:)/u).filter(e=>e.trim())},
-];
-let emojiPickerInit=false;
-let homeEmojiPickerInit=false;
+var emojiPickerInit=false;
+var homeEmojiPickerInit=false;
 let _lastFocusedInput=null;
 let _emojiRecent=[];
 try{_emojiRecent=JSON.parse(localStorage.getItem('yan_emoji_recent')||'[]')}catch(e){}
@@ -4387,7 +4278,7 @@ function pickGif(id){
 }
 
 // ===== 回复范围 =====
-let replyScope = 'everyone'; // 'everyone' | 'followed' | 'mentioned'
+var replyScope = 'everyone'; // 'everyone' | 'followed' | 'mentioned'
 function toggleReplyScope(){
   const old = document.getElementById('replyScopeMenu');
   if(old){ old.remove(); return; }
@@ -5456,25 +5347,37 @@ function handleMediaPick(e){
   const files = Array.from(e.target.files);
   if(files.length === 0) return;
   if(state.composeMedia.length + files.length > 4){
-    showToast('最多只能添加 4 张图片');
+    showToast('最多只能添加 4 个媒体文件');
     e.target.value = '';
     return;
   }
   let loaded = 0;
   files.forEach(file => {
-    const reader = new FileReader();
-    reader.onload = function(ev){
-      // 压缩图片：限制尺寸和质量
-      compressImage(ev.target.result, 800, 0.6, function(compressed){
-        state.composeMedia.push({url: compressed, name: file.name});
-        loaded++;
-        if(loaded === files.length){
-          renderComposeMedia();
-          e.target.value = '';
-        }
-      });
-    };
-    reader.readAsDataURL(file);
+    const isVideo = file.type.startsWith('video/');
+    if(isVideo){
+      // For videos, create a blob URL directly (no compression)
+      const blobUrl = URL.createObjectURL(file);
+      state.composeMedia.push({url: blobUrl, name: file.name, file: file, isVideo: true, type: file.type});
+      loaded++;
+      if(loaded === files.length){
+        renderComposeMedia();
+        e.target.value = '';
+      }
+    } else {
+      const reader = new FileReader();
+      reader.onload = function(ev){
+        // 压缩图片：限制尺寸和质量
+        compressImage(ev.target.result, 800, 0.6, function(compressed){
+          state.composeMedia.push({url: compressed, name: file.name});
+          loaded++;
+          if(loaded === files.length){
+            renderComposeMedia();
+            e.target.value = '';
+          }
+        });
+      };
+      reader.readAsDataURL(file);
+    }
   });
 }
 // 图片压缩：限制最大宽高 + 降低质量
@@ -5504,7 +5407,7 @@ function renderComposeMedia(){
     <div style="display:grid;grid-template-columns:repeat(${Math.min(media.length,3)},1fr);gap:4px;border-radius:12px;overflow:hidden">
       ${media.map((m,i)=>`
         <div style="position:relative;aspect-ratio:1;overflow:hidden;border-radius:8px">
-          <img src="${m.url}" style="width:100%;height:100%;object-fit:cover" alt="preview">
+          ${m.isVideo ? `<video src="${m.url}" style="width:100%;height:100%;object-fit:cover" preload="metadata"></video><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:32px;pointer-events:none">🎬</div>` : `<img src="${m.url}" style="width:100%;height:100%;object-fit:cover" alt="preview">`}
           <button onclick="removeComposeMedia(${i})" style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.7);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1">×</button>
         </div>
       `).join('')}
@@ -5694,55 +5597,11 @@ function updateMobileNav(){
 // 初始加载时也更新一次
 setTimeout(updateSidebarBadges, 300);
 setTimeout(updateMobileNav, 300);
-// 初始加载关注状态
-if(typeof loadFollowStates === 'function') loadFollowStates();
 // 动态更新「你可能会喜欢」 - 加入真实注册用户
 function refreshWhoToFollow(){
-  const widget = document.querySelector('.sidebar-right-inner .widget:nth-child(3)');
+  var widget = document.querySelector('.sidebar-right-inner .widget:nth-child(3)');
   if(!widget) return;
-  // 调后端获取用户列表，过滤自己 + 已关注
-  UsersAPI.list().then(function(users){
-    var me = isLoggedIn() ? (currentUser().handle||'').replace('@','') : '';
-    // 过滤掉自己，未关注的放前面
-    var candidates = (users || []).filter(function(u){
-      return (u.handle||'').replace('@','') !== me;
-    });
-    // 按关注状态排序（未关注优先）
-    var followingH = DB.following || [];
-    candidates.sort(function(a,b){
-      var af = followingH.includes(a.handle) ? 1 : 0;
-      var bf = followingH.includes(b.handle) ? 1 : 0;
-      return af - bf;
-    });
-    var toShow = candidates.slice(0, 3);
-    if(toShow.length === 0){
-      widget.innerHTML = '<div class="wt">你可能会喜欢</div><div style="padding:16px;color:var(--text2);font-size:14px">暂无推荐</div>';
-      return;
-    }
-    var html = toShow.map(function(u){
-      var handle = (u.handle||'').replace('@','');
-      var isFollowing = followingH.includes('@'+handle) || followingH.includes(handle);
-      var followBtn = isFollowing
-        ? `<button class="following" style="background:transparent;color:var(--text);border:1px solid var(--border);border-radius:9999px;padding:7px 18px;font-size:14px;font-weight:700;cursor:pointer" onclick="event.stopPropagation();toggleFollow(this)">正在关注</button>`
-        : `<button class="fbtn" onclick="event.stopPropagation();toggleFollow(this)">关注</button>`;
-      var avatarHtml = u.avatarUrl
-        ? `<img src="${u.avatarUrl}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="fa" style="background:${u.avatarBg};display:none">${u.avatar}</div>`
-        : `<div class="fa" style="background:${u.avatarBg}">${u.avatar}</div>`;
-      return `<div class="fi" onclick="navigate('user','${handle}')">
-        ${avatarHtml}
-        <div class="fi-info">
-          <div class="fi-name">${escapeHtml(u.name)}</div>
-          <div class="fi-handle">@${escapeHtml(handle)}</div>
-          ${u.bio ? `<div class="fi-meta" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px">${escapeHtml(u.bio.slice(0,30))}</div>` : ''}
-        </div>
-        ${followBtn}
-      </div>`;
-    }).join('');
-    widget.innerHTML = `<div class="wt">你可能会喜欢</div>${html}<a class="show-more" onclick="navigate('explore')">显示更多</a>`;
-  }).catch(function(){
-    // API 失败降级：不显示推荐
-    widget.innerHTML = '<div class="wt">你可能会喜欢</div><div style="padding:16px;color:var(--text2);font-size:14px">暂无推荐</div>';
-  });
+  widget.innerHTML = '<div class="wt">你可能会喜欢</div><div style="padding:16px;color:var(--text2);font-size:14px">暂无推荐</div>';
 }
 setTimeout(refreshWhoToFollow, 500);
 
@@ -6094,80 +5953,6 @@ async function getCoordsForLocation(locationName){
   return null;
 }
 
-// 发帖时选择位置 — 真实定位
-async function openLocationPicker(){
-  if(!requireLogin()) return;
-  var existing = document.getElementById('locationPickerModal');
-  if(existing) existing.remove();
-
-  var modal = document.createElement('div');
-  modal.id = 'locationPickerModal';
-  modal.className = 'modal-overlay active';
-  modal.innerHTML = '<div class="modal-box" style="max-width:400px"><div class="modal-header"><h3>选择位置</h3><button onclick="document.getElementById(\'locationPickerModal\').remove()" style="background:none;border:none;color:var(--text);font-size:20px;cursor:pointer">✕</button></div><div style="padding:16px"><button id="gpsLocBtn" class="abtn" style="width:100%;padding:12px;margin-bottom:12px" onclick="useGPSLocation()">📍 使用当前位置</button><div style="position:relative"><input id="locationSearchInput" class="sin" style="width:100%;padding:10px 12px;box-sizing:border-box" placeholder="搜索城市或地点..." oninput="searchLocationSuggestions(this.value)"><div id="locationSuggestions" style="position:absolute;top:100%;left:0;right:0;background:var(--bg2);border:1px solid var(--border);border-radius:8px;max-height:200px;overflow-y:auto;display:none;z-index:10"></div></div></div></div>';
-  document.body.appendChild(modal);
-}
-
-async function useGPSLocation(){
-  var btn = document.getElementById('gpsLocBtn');
-  if(btn){ btn.disabled = true; btn.textContent = '定位中...'; }
-  var coords = await getCurrentLocation();
-  if(!coords){
-    if(btn){ btn.disabled = false; btn.textContent = '📍 使用当前位置'; }
-    showToast('定位失败，请检查浏览器定位权限', 'error');
-    return;
-  }
-  var name = await reverseGeocode(coords.lat, coords.lng);
-  selectPostLocation(name, coords.lat + ',' + coords.lng);
-}
-
-async function searchLocationSuggestions(query){
-  var container = document.getElementById('locationSuggestions');
-  if(!container) return;
-  if(query.length < 2){ container.style.display = 'none'; return; }
-  try {
-    var url = 'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(query) + '&accept-language=zh&limit=5&countrycodes=cn';
-    var res = await fetch(url, {headers: {'User-Agent': 'YanApp/1.0'}});
-    var data = await res.json();
-    if(data && data.length > 0){
-      container.innerHTML = data.map(function(r){
-        var shortName = r.display_name.split(',')[0];
-        return '<div style="padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:14px" onclick="selectPostLocation(\'' + shortName.replace(/'/g,"\\'") + '\',\'' + r.lat + ',' + r.lon + '\')">' + shortName + '<div style="font-size:12px;color:var(--text2)">' + r.display_name.split(',').slice(0,3).join(',') + '</div></div>';
-      }).join('');
-      container.style.display = 'block';
-    } else {
-      container.style.display = 'none';
-    }
-  } catch(e){
-    container.style.display = 'none';
-  }
-}
-
-function selectPostLocation(name, coords){
-  state.selectedLocation = name;
-  // 移除之前的位置标签
-  var old = document.getElementById('selectedLocationTag');
-  if(old) old.remove();
-  // 添加位置标签到发帖框
-  var textarea = document.getElementById('modalText');
-  if(textarea){
-    var tag = document.createElement('div');
-    tag.id = 'selectedLocationTag';
-    tag.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:var(--accent);color:#fff;padding:2px 8px;border-radius:12px;font-size:12px;margin-top:4px;cursor:pointer';
-    tag.innerHTML = '📍 ' + escapeHtml(name) + ' <span onclick="removePostLocation(event)" style="margin-left:4px;opacity:0.7">✕</span>';
-    textarea.parentNode.insertBefore(tag, textarea.nextSibling);
-  }
-  // 关闭位置选择弹窗
-  var modal = document.getElementById('locationPickerModal');
-  if(modal) modal.remove();
-}
-
-function removePostLocation(e){
-  if(e) e.stopPropagation();
-  state.selectedLocation = null;
-  var tag = document.getElementById('selectedLocationTag');
-  if(tag) tag.remove();
-}
-
 function renderMap(){
   const main = document.getElementById('mainContent');
   if(!main) return;
@@ -6269,19 +6054,3 @@ function renderMap(){
     }, 200);
   }
 }
-
-// 页面加载完成后自动打印一次诊断信息
-setTimeout(()=>{ if(typeof debugYan==='function') debugYan(); }, 2000);
-
-// API 健康检查
-setTimeout(async()=>{
-  if(typeof checkAPI !== 'function') return;
-  const ok = await checkAPI();
-  console.log('[言] 后端 API 状态:', ok ? '✅ 已连接' : '⚠️ 未连接（使用本地数据模式）');
-  if(ok && typeof PostsAPI !== 'undefined'){
-    try {
-      const data = await PostsAPI.list(0, 3);
-      console.log('[言] API 帖子数:', data.total);
-    } catch(e) { console.warn('[言] API 测试失败:', e.message); }
-  }
-}, 3000);

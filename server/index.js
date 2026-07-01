@@ -47,6 +47,7 @@ const communityRoutes = require('./routes/communities');
 const spaceRoutes = require('./routes/spaces');
 const pollRoutes = require('./routes/polls');
 const listRoutes = require('./routes/lists');
+const userActionRoutes = require('./routes/user_actions');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/posts', postRoutes);
@@ -59,6 +60,7 @@ app.use('/api/communities', communityRoutes);
 app.use('/api/spaces', spaceRoutes);
 app.use('/api/polls', pollRoutes);
 app.use('/api/lists', listRoutes);
+app.use('/api/user-actions', userActionRoutes);
 
 // 健康检查
 app.get('/api/health', (req, res) => {
@@ -118,7 +120,7 @@ app.use((err, req, res, next) => {
   // 处理multer错误
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ error: '文件大小不能超过10MB' });
+      return res.status(400).json({ error: '文件大小不能超过50MB' });
     }
     if (err.code === 'LIMIT_FILE_COUNT') {
       return res.status(400).json({ error: '最多只能上传9个文件' });
