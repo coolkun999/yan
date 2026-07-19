@@ -20,6 +20,18 @@ function requireAuth(req, res, next) {
   }
 }
 
+// 校验当前用户是否为会话参与者
+function requireConversationParticipant(req, res, next) {
+  const convId = parseInt(req.params.conversationId);
+  if (isNaN(convId)) return res.status(400).json({ error: '无效的会话 ID' });
+  const conv = get('SELECT id FROM conversations WHERE id = ? AND (user1_id = ? OR user2_id = ?)', [convId, req.userId, req.userId]);
+  if (!conv) {
+    return res.status(403).json({ error: '无权访问该会话' });
+  }
+  req.convId = convId;
+  next();
+}
+
 // 获取会话列表
 router.get('/', requireAuth, (req, res) => {
   const conversations = all(`
@@ -36,17 +48,19 @@ router.get('/', requireAuth, (req, res) => {
   `, [req.userId, req.userId, req.userId, req.userId, req.userId, req.userId]);
 
   const unreadCounts = all(`
-    SELECT conversation_id, COUNT(*) as c
-    FROM messages
-    WHERE is_read = 0 AND sender_id != ?
-    GROUP BY conversation_id
-  `, [req.userId]);
+    SELECT m.conversation_id, COUNT(*) as c
+    FROM messages m
+    JOIN conversations cv ON m.conversation_id = cv.id
+    WHERE m.is_read = 0 AND m.sender_id != ?
+      AND (cv.user1_id = ? OR cv.user2_id = ?)
+    GROUP BY m.conversation_id
+  `, [req.userId, req.userId, req.userId]);
   const unreadMap = {};
   unreadCounts.forEach(r => { unreadMap[r.conversation_id] = r.c; });
 
   const result = conversations.map(c => ({
     id: c.id,
-    other_user: { id: c.other_id, name: c.other_name, handle: c.other_handle, avatar_bg: c.other_avatar_bg },
+    other_user: { id: c.other_id, name: c.other_name, handle: c.other_handle, avatar_bg: c.other_avatar_bg, username: c.other_handle, avatar: c.other_avatar_bg },
     last_message: c.last_message,
     last_message_at: c.last_message_at,
     unread_count: unreadMap[c.id] || 0,
@@ -62,7 +76,9 @@ router.post('/create', requireAuth, (req, res) => {
     return res.status(400).json({ error: '缺少参数' });
   }
 
-  const targetUser = get('SELECT id FROM users WHERE name = ? OR handle = ?', [username, '@' + username]);
+  // 兼容传入的 username 是否带 @
+  const handle = username.startsWith('@') ? username : '@' + username;
+  const targetUser = get('SELECT id FROM users WHERE name = ? OR handle = ?', [username, handle]);
   if (!targetUser) {
     return res.status(404).json({ error: '用户不存在' });
   }
@@ -85,14 +101,25 @@ router.post('/create', requireAuth, (req, res) => {
   res.json({ conversation_id: conv.id, ok: true });
 });
 
+// 未读消息数（必须放在 /:conversationId 之前）
+router.get('/unread-count', requireAuth, (req, res) => {
+  const result = get(`
+    SELECT COUNT(*) as c
+    FROM messages m
+    JOIN conversations cv ON m.conversation_id = cv.id
+    WHERE m.is_read = 0 AND m.sender_id != ?
+      AND (cv.user1_id = ? OR cv.user2_id = ?)
+  `, [req.userId, req.userId, req.userId]);
+  res.json({ count: result?.c || 0 });
+});
+
 // 获取会话消息
-router.get('/:conversationId', requireAuth, (req, res) => {
-  const convId = parseInt(req.params.conversationId);
+router.get('/:conversationId', requireAuth, requireConversationParticipant, (req, res) => {
   const limit = parseInt(req.query.limit) || 30;
   const beforeId = req.query.before_id ? parseInt(req.query.before_id) : null;
 
   let sql = 'SELECT m.*, u.name as sender_name, u.handle as sender_handle, u.avatar_bg as sender_avatar_bg FROM messages m JOIN users u ON m.sender_id = u.id WHERE m.conversation_id = ?';
-  let params = [convId];
+  let params = [req.convId];
 
   if (beforeId) {
     sql += ' AND m.id < ?';
@@ -104,38 +131,30 @@ router.get('/:conversationId', requireAuth, (req, res) => {
 
   const messages = all(sql, params);
 
-  run('UPDATE messages SET is_read = 1 WHERE conversation_id = ? AND sender_id != ?', [convId, req.userId]);
+  run('UPDATE messages SET is_read = 1 WHERE conversation_id = ? AND sender_id != ?', [req.convId, req.userId]);
 
   res.json({ messages: messages.reverse() });
 });
 
 // 发送消息到已有会话
-router.post('/:conversationId', requireAuth, (req, res) => {
-  const convId = parseInt(req.params.conversationId);
+router.post('/:conversationId', requireAuth, requireConversationParticipant, (req, res) => {
   const { content } = req.body;
 
   if (!content || !content.trim()) {
     return res.status(400).json({ error: '消息不能为空' });
   }
 
-  run('INSERT INTO messages (conversation_id, sender_id, content) VALUES (?, ?, ?)', [convId, req.userId, content.trim()]);
-  run('UPDATE conversations SET last_message = ?, last_message_at = CURRENT_TIMESTAMP WHERE id = ?', [content.trim(), convId]);
+  run('INSERT INTO messages (conversation_id, sender_id, content) VALUES (?, ?, ?)', [req.convId, req.userId, content.trim()]);
+  run('UPDATE conversations SET last_message = ?, last_message_at = CURRENT_TIMESTAMP WHERE id = ?', [content.trim(), req.convId]);
 
   res.json({ ok: true });
 });
 
 // 删除会话
-router.delete('/:conversationId', requireAuth, (req, res) => {
-  const convId = parseInt(req.params.conversationId);
-  run('DELETE FROM messages WHERE conversation_id = ?', [convId]);
-  run('DELETE FROM conversations WHERE id = ?', [convId]);
+router.delete('/:conversationId', requireAuth, requireConversationParticipant, (req, res) => {
+  run('DELETE FROM messages WHERE conversation_id = ?', [req.convId]);
+  run('DELETE FROM conversations WHERE id = ?', [req.convId]);
   res.json({ ok: true });
-});
-
-// 未读消息数
-router.get('/unread-count', requireAuth, (req, res) => {
-  const result = get('SELECT COUNT(*) as c FROM messages WHERE is_read = 0 AND sender_id != ?', [req.userId]);
-  res.json({ count: result?.c || 0 });
 });
 
 module.exports = router;

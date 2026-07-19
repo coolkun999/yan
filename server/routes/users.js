@@ -20,7 +20,18 @@ const avatarStorage = multer.diskStorage({
     cb(null, 'avatar_' + req.userId + '_' + Date.now() + ext);
   }
 });
-const avatarUpload = multer({ storage: avatarStorage, limits: { fileSize: 5 * 1024 * 1024 } });
+const avatarUpload = multer({
+  storage: avatarStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: function (req, file, cb) {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('只支持 JPG, PNG, GIF, WebP 图片'), false);
+    }
+  }
+});
 
 function optionalAuth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -49,7 +60,73 @@ function requireAuth(req, res, next) {
   }
 }
 
-// ===== 获取用户主页 =====
+// ===== 字面量路由（必须放在 /:handle、/:id 等通配路由之前）=====
+
+// 搜索用户
+router.get('/search/:keyword', (req, res) => {
+  const keyword = '%' + req.params.keyword + '%';
+  const users = all('SELECT id, name, handle, bio, location, avatar_bg, verified FROM users WHERE name LIKE ? OR handle LIKE ? LIMIT 20', [keyword, keyword]);
+  const result = users.map(u => {
+    const followers = get('SELECT COUNT(*) as c FROM follows WHERE following_id = ?', [u.id])?.c || 0;
+    const following = get('SELECT COUNT(*) as c FROM follows WHERE follower_id = ?', [u.id])?.c || 0;
+    const posts = get('SELECT COUNT(*) as c FROM posts WHERE user_id = ?', [u.id])?.c || 0;
+    return { ...u, followers_count: followers, following_count: following, posts_count: posts };
+  });
+  res.json(result);
+});
+
+// 用户列表
+router.get('/list', (req, res) => {
+  const users = all('SELECT id, name, handle, bio, location, avatar_bg, verified FROM users ORDER BY created_at DESC LIMIT 50');
+  const result = users.map(u => {
+    const followers = get('SELECT COUNT(*) as c FROM follows WHERE following_id = ?', [u.id])?.c || 0;
+    const following = get('SELECT COUNT(*) as c FROM follows WHERE follower_id = ?', [u.id])?.c || 0;
+    const posts = get('SELECT COUNT(*) as c FROM posts WHERE user_id = ?', [u.id])?.c || 0;
+    return { ...u, followers_count: followers, following_count: following, posts_count: posts };
+  });
+  res.json({ users: result });
+});
+
+// 更新用户资料
+router.post('/profile/update', requireAuth, (req, res) => {
+  const { name, bio, location } = req.body;
+  if (name) run('UPDATE users SET name = ? WHERE id = ?', [name, req.userId]);
+  if (bio !== undefined) run('UPDATE users SET bio = ? WHERE id = ?', [bio, req.userId]);
+  if (location !== undefined) run('UPDATE users SET location = ? WHERE id = ?', [location, req.userId]);
+  const user = get('SELECT id, name, handle, bio, location, avatar_bg, verified, created_at FROM users WHERE id = ?', [req.userId]);
+  res.json({ ok: true, user });
+});
+
+// 修改密码
+router.post('/profile/password', requireAuth, (req, res) => {
+  const { old_password, new_password } = req.body;
+  if (!old_password || !new_password) {
+    return res.status(400).json({ error: '请填写旧密码和新密码' });
+  }
+  const user = get('SELECT password_hash FROM users WHERE id = ?', [req.userId]);
+  if (!user || !bcrypt.compareSync(old_password, user.password_hash)) {
+    return res.status(400).json({ error: '旧密码错误' });
+  }
+  if (new_password.length < 6) {
+    return res.status(400).json({ error: '新密码至少6位' });
+  }
+  const hash = bcrypt.hashSync(new_password, 10);
+  run('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.userId]);
+  res.json({ ok: true });
+});
+
+// 上传头像
+router.post('/profile/avatar', requireAuth, avatarUpload.single('avatar'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: '请选择图片' });
+  const avatarUrl = '/uploads/avatars/' + req.file.filename;
+  run('UPDATE users SET avatar_bg = ? WHERE id = ?', [avatarUrl, req.userId]);
+  const user = get('SELECT id, name, handle, bio, location, avatar_bg, verified, created_at FROM users WHERE id = ?', [req.userId]);
+  res.json({ ok: true, avatar_url: avatarUrl, user });
+});
+
+// ===== 通配路由 =====
+
+// 获取用户主页
 router.get('/:handle', optionalAuth, (req, res) => {
   const handle = req.params.handle.startsWith('@') ? req.params.handle : '@' + req.params.handle;
 
@@ -72,7 +149,7 @@ router.get('/:handle', optionalAuth, (req, res) => {
   res.json({ ...user, followers, following, posts: postsCount, isFollowing });
 });
 
-// ===== 获取用户的帖子 =====
+// 获取用户的帖子
 router.get('/:handle/posts', optionalAuth, (req, res) => {
   const handle = req.params.handle.startsWith('@') ? req.params.handle : '@' + req.params.handle;
   const page = parseInt(req.query.page) || 0;
@@ -101,7 +178,7 @@ router.get('/:handle/posts', optionalAuth, (req, res) => {
   res.json({ posts });
 });
 
-// ===== 关注/取消关注 =====
+// 关注/取消关注
 router.post('/:handle/follow', requireAuth, (req, res) => {
   const handle = req.params.handle.startsWith('@') ? req.params.handle : '@' + req.params.handle;
 
@@ -124,32 +201,7 @@ router.post('/:handle/follow', requireAuth, (req, res) => {
   }
 });
 
-// ===== 搜索用户 =====
-router.get('/search/:keyword', (req, res) => {
-  const keyword = '%' + req.params.keyword + '%';
-  const users = all('SELECT id, name, handle, bio, location, avatar_bg, verified FROM users WHERE name LIKE ? OR handle LIKE ? LIMIT 20', [keyword, keyword]);
-  const result = users.map(u => {
-    const followers = get('SELECT COUNT(*) as c FROM follows WHERE following_id = ?', [u.id])?.c || 0;
-    const following = get('SELECT COUNT(*) as c FROM follows WHERE follower_id = ?', [u.id])?.c || 0;
-    const posts = get('SELECT COUNT(*) as c FROM posts WHERE user_id = ?', [u.id])?.c || 0;
-    return { ...u, followers_count: followers, following_count: following, posts_count: posts };
-  });
-  res.json(result);
-});
-
-// ===== 用户列表 =====
-router.get('/list', (req, res) => {
-  const users = all('SELECT id, name, handle, bio, location, avatar_bg, verified FROM users ORDER BY created_at DESC LIMIT 50');
-  const result = users.map(u => {
-    const followers = get('SELECT COUNT(*) as c FROM follows WHERE following_id = ?', [u.id])?.c || 0;
-    const following = get('SELECT COUNT(*) as c FROM follows WHERE follower_id = ?', [u.id])?.c || 0;
-    const posts = get('SELECT COUNT(*) as c FROM posts WHERE user_id = ?', [u.id])?.c || 0;
-    return { ...u, followers_count: followers, following_count: following, posts_count: posts };
-  });
-  res.json({ users: result });
-});
-
-// ===== 获取用户的关注列表 =====
+// 获取用户的关注列表
 router.get('/:id/following', (req, res) => {
   const userId = parseInt(req.params.id);
   const users = all(`
@@ -162,7 +214,7 @@ router.get('/:id/following', (req, res) => {
   res.json({ users });
 });
 
-// ===== 获取用户的粉丝列表 =====
+// 获取用户的粉丝列表
 router.get('/:id/followers', (req, res) => {
   const userId = parseInt(req.params.id);
   const users = all(`
@@ -175,7 +227,7 @@ router.get('/:id/followers', (req, res) => {
   res.json({ users });
 });
 
-// ===== 获取用户点赞的帖子 =====
+// 获取用户点赞的帖子
 router.get('/:id/likes', optionalAuth, (req, res) => {
   const userId = parseInt(req.params.id);
   const posts = all(`
@@ -195,41 +247,6 @@ router.get('/:id/likes', optionalAuth, (req, res) => {
   }
 
   res.json({ posts, total: posts.length });
-});
-
-// ===== 更新用户资料 =====
-router.post('/profile/update', requireAuth, (req, res) => {
-  const { name, bio, location } = req.body;
-  if (name) run('UPDATE users SET name = ? WHERE id = ?', [name, req.userId]);
-  if (bio !== undefined) run('UPDATE users SET bio = ? WHERE id = ?', [bio, req.userId]);
-  if (location !== undefined) run('UPDATE users SET location = ? WHERE id = ?', [location, req.userId]);
-  res.json({ ok: true });
-});
-
-// ===== 修改密码 =====
-router.post('/profile/password', requireAuth, (req, res) => {
-  const { old_password, new_password } = req.body;
-  if (!old_password || !new_password) {
-    return res.status(400).json({ error: '请填写旧密码和新密码' });
-  }
-  const user = get('SELECT password_hash FROM users WHERE id = ?', [req.userId]);
-  if (!user || !bcrypt.compareSync(old_password, user.password_hash)) {
-    return res.status(400).json({ error: '旧密码错误' });
-  }
-  if (new_password.length < 6) {
-    return res.status(400).json({ error: '新密码至少6位' });
-  }
-  const hash = bcrypt.hashSync(new_password, 10);
-  run('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.userId]);
-  res.json({ ok: true });
-});
-
-// ===== 上传头像 =====
-router.post('/profile/avatar', requireAuth, avatarUpload.single('avatar'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: '请选择图片' });
-  const avatarUrl = '/yan/uploads/avatars/' + req.file.filename;
-  run('UPDATE users SET avatar_url = ? WHERE id = ?', [avatarUrl, req.userId]);
-  res.json({ ok: true, avatar_url: avatarUrl });
 });
 
 module.exports = router;

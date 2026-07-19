@@ -236,7 +236,15 @@ function authPhoneNext(){
   const users = getUsers();
   const isRegistered = !!users[phone];
   // 发送验证码（验证码会显示在页面顶部蓝色横幅中）
-  const code = sendVerifyCode(phone);
+  // 异步发送，不阻塞 UI；失败时给提示
+  sendVerifyCode(phone).then(function(result){
+    if(result && !result.ok){
+      const errEl = document.getElementById('authPhoneError');
+      if(errEl){ errEl.style.display = ''; errEl.textContent = result.msg || '验证码发送失败'; }
+    }
+  }).catch(function(e){
+    console.warn('[app] sendVerifyCode failed:', e && e.message);
+  });
   // 显示 step2
   document.getElementById('authPhoneStep1').style.display = 'none';
   document.getElementById('authPhoneStep2').style.display = '';
@@ -311,26 +319,28 @@ function authVerifyCode(){
   // 验证码正确
   if(isRegistered){
     // 已注册：直接登录（手机号登录用验证码替代密码）
-    const loginResult = authLoginByPhone(phone);
-    if(loginResult.ok){
-      onAuthSuccess(loginResult.user);
-    } else {
-      showAuthCodeError(loginResult.msg);
-    }
+    authLoginByPhone(phone).then(loginResult => {
+      if(loginResult.ok){
+        onAuthSuccess(loginResult.user);
+      } else {
+        showAuthCodeError(loginResult.msg);
+      }
+    });
   } else {
     // 新用户：先创建账号，再引导设置昵称
-    const regResult = authRegister(phone, '_phone_verify', 'phone');
-    if(regResult.ok){
-      // 显示设置昵称步骤
-      document.getElementById('authPhoneStep2').style.display = 'none';
-      document.getElementById('authPhoneStep3').style.display = '';
-      document.getElementById('authPhoneNameInput').focus();
-      validatePhoneNameInput();
-      // 把新注册的用户存入 session（等设置完昵称再正式激活）
-      window._pendingPhoneUser = regResult.user;
-    } else {
-      showAuthCodeError(regResult.msg);
-    }
+    authRegister(phone, '_phone_verify', 'phone').then(regResult => {
+      if(regResult.ok){
+        // 显示设置昵称步骤
+        document.getElementById('authPhoneStep2').style.display = 'none';
+        document.getElementById('authPhoneStep3').style.display = '';
+        document.getElementById('authPhoneNameInput').focus();
+        validatePhoneNameInput();
+        // 把新注册的用户存入 session（等设置完昵称再正式激活）
+        window._pendingPhoneUser = regResult.user;
+      } else {
+        showAuthCodeError(regResult.msg);
+      }
+    });
   }
 }
 function showAuthCodeError(msg){
@@ -2552,9 +2562,10 @@ async function loadProfileContent(tab, u){
         ? posts.map(t => renderTweet(t)).join('')
         : '<div class="empty-state"><h3>还没有帖子</h3><p>发布你的第一条帖子吧！</p></div>';
     } else if(tab === 'likes'){
-      // 喜欢的帖子需要通过用户 ID 获取
-      if(u._djangoUserId){
-        const resp = await apiRequest('users/likes/' + u._djangoUserId + '/');
+      // 喜欢的帖子需要通过用户 ID 获取（兼容旧字段 _djangoUserId / _userId / id）
+      var userId = u._userId || u._djangoUserId || u.id;
+      if(userId){
+        const resp = await apiRequest('users/' + userId + '/likes');
         const posts = (resp.posts || []).map(formatPost);
         cont.innerHTML = posts.length > 0
           ? posts.map(t => renderTweet(t)).join('')
@@ -3456,7 +3467,7 @@ function searchMsgRecipient(q){
   });
   // 从注册用户库搜索
   try{
-    const allUsers = JSON.parse(localStorage.getItem('yan_auth_users')||'{}');
+    const allUsers = JSON.parse(localStorage.getItem('yan_users')||'{}');
     const me = isLoggedIn() ? currentUser().handle : null;
     Object.values(allUsers).forEach(u=>{
       if(me && ('@'+u.handle===me || u.handle===me)) return;
@@ -3525,7 +3536,7 @@ function startNewMessage(){
     // 本地回退
     let name = cleanHandle, avatar = cleanHandle[0]?.toUpperCase()||'?', avatarBg = 'linear-gradient(135deg,#667eea,#764ba2)';
     try{
-      const allUsers = JSON.parse(localStorage.getItem('yan_auth_users')||'{}');
+      const allUsers = JSON.parse(localStorage.getItem('yan_users')||'{}');
       const found = Object.values(allUsers).find(u=>u.handle===cleanHandle||u.handle==='@'+cleanHandle);
       if(found){ name=found.name||cleanHandle; avatar=(found.name||cleanHandle).slice(0,1); if(found.avatarBg) avatarBg=found.avatarBg; }
     } catch(e){}
@@ -3580,7 +3591,7 @@ function renderAuthForm(){
     </div>
   `;
 }
-function handleAuth(){
+async function handleAuth(){
   const err = document.getElementById('authErr');
   if(authMode==='login'){
     const u = document.getElementById('loginUser').value.trim();
@@ -3588,7 +3599,7 @@ function handleAuth(){
     if(!u||!p){err.style.display='block';err.textContent='请填写所有字段';return}
     err.style.display='none';
     // 支持用户名、邮箱、手机号登录
-    const result = authLoginByAny(u, p);
+    const result = await authLoginByAny(u, p);
     if(!result.ok){err.style.display='block';err.textContent=result.msg;return}
     // 登录成功，恢复侧边栏
     restoreAuthUI(result.user);
@@ -3604,7 +3615,7 @@ function handleAuth(){
     if(pass.length<8){err.style.display='block';err.textContent='密码至少8位';return}
     err.style.display='none';
     // 使用 auth.js 的注册逻辑
-    const result = authRegister(email, pass, 'email', name);
+    const result = await authRegister(email, pass, 'email', name, handle && handle.trim() ? handle.trim() : null);
     if(!result.ok){err.style.display='block';err.textContent=result.msg;return}
     // 注册成功后，将用户输入的 handle 覆盖 genHandle 生成的默认值
     if(handle && handle.trim()){
@@ -3656,7 +3667,7 @@ function restoreAuthUI(user){
     liked: user.liked || 0
   });
 }
-function handleGoogleAuth(){
+async function handleGoogleAuth(){
   // 模拟 Google OAuth：使用固定的模拟账号，保证每次登录是同一个用户
   // 真实环境需替换为真实 OAuth 流程（Google Sign-In SDK）
   const GOOGLE_MOCK_EMAIL = 'google_user@yan.com';
@@ -3664,10 +3675,10 @@ function handleGoogleAuth(){
   const GOOGLE_DISPLAY    = 'Google 用户';
 
   // 先尝试登录（账号已存在）
-  let result = authLogin(GOOGLE_MOCK_EMAIL, GOOGLE_MOCK_PWD, 'email');
+  let result = await authLogin(GOOGLE_MOCK_EMAIL, GOOGLE_MOCK_PWD, 'email');
   if(!result.ok){
     // 账号不存在则注册
-    result = authRegister(GOOGLE_MOCK_EMAIL, GOOGLE_MOCK_PWD, 'email', GOOGLE_DISPLAY);
+    result = await authRegister(GOOGLE_MOCK_EMAIL, GOOGLE_MOCK_PWD, 'email', GOOGLE_DISPLAY);
   }
   if(result.ok){
     restoreAuthUI(result.user);
@@ -5921,7 +5932,7 @@ async function getCurrentLocation(){
 async function reverseGeocode(lat, lng){
   try {
     var url = 'https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&accept-language=zh&zoom=10';
-    var res = await fetch(url, {headers: {'User-Agent': 'YanApp/1.0'}});
+    var res = await fetch(url, {headers: {'Accept': 'application/json'}});
     var data = await res.json();
     // 优先返回城市/省份
     var addr = data.address || {};
@@ -5940,7 +5951,7 @@ async function getCoordsForLocation(locationName){
   // 先尝试 Nominatim 正向地理编码
   try {
     var url = 'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(locationName) + '&accept-language=zh&limit=1';
-    var res = await fetch(url, {headers: {'User-Agent': 'YanApp/1.0'}});
+    var res = await fetch(url, {headers: {'Accept': 'application/json'}});
     var data = await res.json();
     if(data && data.length > 0){
       var coords = [parseFloat(data[0].lat), parseFloat(data[0].lon)];

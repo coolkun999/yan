@@ -301,7 +301,7 @@ router.delete('/:id/members/:userId', requireAuth, (req, res) => {
 
   try {
     run('DELETE FROM list_members WHERE list_id = ? AND user_id = ?', [listId, userId]);
-    run('UPDATE lists SET members_count = members_count - 1 WHERE id = ?', [listId]);
+    run('UPDATE lists SET members_count = MAX(0, members_count - 1) WHERE id = ?', [listId]);
     res.json({ success: true, message: '已从列表移除' });
   } catch (err) {
     res.status(500).json({ error: '移除失败: ' + err.message });

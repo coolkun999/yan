@@ -196,13 +196,15 @@ router.post('/', requireAuth, upload.array('media', 9), (req, res) => {
     if (!media || media.length === 0) {
       return res.status(400).json({ error: '帖子内容不能为空' });
     }
+    // 纯媒体动态：content 兜底为空字符串，避免后续 .length / .trim() 抛 TypeError
   }
-  if (content.length > 2000) {
+  const safeContent = (content || '').trim();
+  if (safeContent.length > 2000) {
     return res.status(400).json({ error: '帖子内容不能超过 2000 字' });
   }
 
   try {
-    run('INSERT INTO posts (user_id, content, media, location) VALUES (?, ?, ?, ?)', [req.userId, content.trim(), JSON.stringify(media), location || '']);
+    run('INSERT INTO posts (user_id, content, media, location) VALUES (?, ?, ?, ?)', [req.userId, safeContent, JSON.stringify(media), location || '']);
     const post = get(`
       SELECT p.*, u.name, u.handle, u.avatar_bg, u.verified
       FROM posts p
@@ -210,7 +212,7 @@ router.post('/', requireAuth, upload.array('media', 9), (req, res) => {
       WHERE p.user_id = ? AND p.content = ?
       ORDER BY p.created_at DESC
       LIMIT 1
-    `, [req.userId, content.trim()]);
+    `, [req.userId, safeContent]);
     res.json(post);
   } catch (err) {
     res.status(500).json({ error: '发帖失败: ' + err.message });
@@ -249,8 +251,8 @@ router.post('/:id/like', requireAuth, (req, res) => {
 
   if (existing) {
     run('DELETE FROM likes WHERE user_id = ? AND post_id = ?', [req.userId, postId]);
-    run('UPDATE posts SET likes_count = likes_count - 1 WHERE id = ?', [postId]);
-    res.json({ liked: false, likes_count: post.likes_count - 1 });
+    run('UPDATE posts SET likes_count = MAX(0, likes_count - 1) WHERE id = ?', [postId]);
+    res.json({ liked: false, likes_count: Math.max(0, (post.likes_count || 0) - 1) });
   } else {
     run('INSERT INTO likes (user_id, post_id) VALUES (?, ?)', [req.userId, postId]);
     run('UPDATE posts SET likes_count = likes_count + 1 WHERE id = ?', [postId]);

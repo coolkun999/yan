@@ -97,9 +97,13 @@ function randomGradient() {
 
 // ===== API 用户数据转本地格式 =====
 
-function djangoUserToSession(apiUser) {
+function djangoUserToSession(apiUser, token) {
   var userName = apiUser.display_name || apiUser.name || apiUser.username || '用户';
   var userHandle = apiUser.handle || ('@' + (apiUser.username || userName));
+  // 持久化 JWT token，让 apiRequest 能带 Authorization 头
+  if (token && typeof setToken === 'function') {
+    setToken(token);
+  }
   return {
     identifier: apiUser.email || userName,
     type: 'email',
@@ -108,7 +112,7 @@ function djangoUserToSession(apiUser) {
     bio: apiUser.bio || '',
     location: apiUser.location || '',
     avatarBg: apiUser.avatar_bg || 'linear-gradient(135deg,#667eea,#764ba2)',
-    avatarUrl: apiUser.avatar ? (apiUser.avatar.startsWith('http') ? apiUser.avatar : window.location.origin + apiUser.avatar) : null,
+    avatarUrl: (apiUser.avatar && typeof apiUser.avatar === 'string') ? (apiUser.avatar.startsWith('http') ? apiUser.avatar : window.location.origin + apiUser.avatar) : null,
     verified: apiUser.verified || false,
     role: 'user',
     followers: apiUser.followers_count || apiUser.followers || 0,
@@ -182,7 +186,7 @@ async function authRegister(identifier, password, type, displayName, handle) {
         return { ok: false, msg: result.error };
       }
       if (result.user) {
-        var sessionUser = djangoUserToSession(result.user);
+        var sessionUser = djangoUserToSession(result.user, result.token);
         setSession(sessionUser);
         return { ok: true, user: sessionUser };
       }
@@ -246,7 +250,7 @@ async function authLogin(identifier, credential, type) {
         return { ok: false, msg: result.error };
       }
       if (result.user) {
-        var sessionUser = djangoUserToSession(result.user);
+        var sessionUser = djangoUserToSession(result.user, result.token);
         setSession(sessionUser);
         return { ok: true, user: sessionUser };
       }
@@ -304,7 +308,7 @@ async function authLoginByAny(input, password) {
         return { ok: false, msg: result.error };
       }
       if (result.user) {
-        var sessionUser = djangoUserToSession(result.user);
+        var sessionUser = djangoUserToSession(result.user, result.token);
         setSession(sessionUser);
         return { ok: true, user: sessionUser };
       }
@@ -342,6 +346,8 @@ async function authLogout() {
   if (_apiAvailable && typeof AuthAPI !== 'undefined') {
     try { await AuthAPI.logout(); } catch(e) {}
   }
+  // 清理本地 token 与 session
+  if (typeof clearToken === 'function') clearToken();
   clearSession();
 }
 
@@ -369,7 +375,7 @@ async function sendVerifyCode(phone) {
   var online = await isAPIAvailable();
   if (online) {
     try {
-      var resp = await fetch(window.location.origin + '/api/users/sms/send/', {
+      var resp = await fetch(window.location.origin + '/api/users/sms/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -455,17 +461,14 @@ async function updateProfileAPI(data) {
   }
 
   try {
-    var csrfToken = null;
-    if (typeof ensureCSRF === 'function') {
-      csrfToken = await ensureCSRF();
-    }
-
     var headers = { 'Content-Type': 'application/json' };
-    if (csrfToken) {
-      headers['X-CSRFToken'] = csrfToken;
+    // 携带 JWT token
+    if (typeof getToken === 'function') {
+      var token = getToken();
+      if (token) headers['Authorization'] = 'Bearer ' + token;
     }
 
-    var resp = await fetch(window.location.origin + '/api/users/profile/update/', {
+    var resp = await fetch(window.location.origin + '/api/users/profile/update', {
       method: 'POST',
       headers: headers,
       credentials: 'include',
@@ -502,17 +505,14 @@ async function uploadAvatarAPI(file) {
     var formData = new FormData();
     formData.append('avatar', file);
 
-    var csrfToken = null;
-    if (typeof ensureCSRF === 'function') {
-      csrfToken = await ensureCSRF();
-    }
-
     var headers = {};
-    if (csrfToken) {
-      headers['X-CSRFToken'] = csrfToken;
+    // 携带 JWT token（FormData 不要手动设 Content-Type，让浏览器自动带 boundary）
+    if (typeof getToken === 'function') {
+      var token = getToken();
+      if (token) headers['Authorization'] = 'Bearer ' + token;
     }
 
-    var resp = await fetch(window.location.origin + '/api/users/profile/avatar/', {
+    var resp = await fetch(window.location.origin + '/api/users/profile/avatar', {
       method: 'POST',
       headers: headers,
       credentials: 'include',

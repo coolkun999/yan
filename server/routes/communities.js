@@ -159,8 +159,8 @@ router.post('/:id/join', requireAuth, (req, res) => {
   if (existing) {
     // 退出社群
     run('DELETE FROM community_members WHERE community_id = ? AND user_id = ?', [communityId, req.userId]);
-    run('UPDATE communities SET members_count = members_count - 1 WHERE id = ?', [communityId]);
-    res.json({ joined: false, members_count: community.members_count - 1 });
+    run('UPDATE communities SET members_count = MAX(0, members_count - 1) WHERE id = ?', [communityId]);
+    res.json({ joined: false, members_count: Math.max(0, (community.members_count || 0) - 1) });
   } else {
     // 加入社群
     run('INSERT INTO community_members (community_id, user_id) VALUES (?, ?)', [communityId, req.userId]);

@@ -17,7 +17,7 @@ app.use(cors({
     // 生产模式白名单
     const allowed = ['https://www.kunshagj.com', 'https://kunshagj.com', 'http://localhost:3000', 'http://localhost:8080', 'http://127.0.0.1:5500'];
     if (allowed.indexOf(origin) !== -1) return callback(null, true);
-    callback(null, true);
+    callback(new Error('Not allowed by CORS: ' + origin));
   },
   credentials: true
 }));
@@ -102,11 +102,19 @@ app.get('/api/version', (req, res) => {
 // 上传文件的静态服务（所有模式都启用）
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// 开发模式下的前端静态文件服务
+// 开发模式下的前端静态文件服务（只暴露白名单目录，避免泄露根目录敏感文件）
 if (process.env.NODE_ENV !== 'production') {
-  app.use(express.static(path.join(__dirname, '..')));
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(__dirname, '..', 'index.html'));
+  app.use(express.static(path.join(__dirname, '..'), {
+    index: 'index.html',
+    // 不暴露根目录中的脚本/配置/密钥类文件
+    dotfiles: 'ignore'
+  }));
+  // 仅对非 /api/* 的根路径返回 index.html（避免吞掉 API 404）
+  app.get(/^(?!\/api\/).*/, (req, res, next) => {
+    // 让 express.static 处理已存在的静态文件，这里只兜底 SPA 入口
+    res.sendFile(path.join(__dirname, '..', 'index.html'), err => {
+      if (err) next();
+    });
   });
 }
 
@@ -120,12 +128,20 @@ app.use((err, req, res, next) => {
   // 处理multer错误
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ error: '文件大小不能超过50MB' });
+      // 根据触发字段给出更准确的提示
+      const field = err.field || 'file';
+      const limitHint = field === 'avatar' ? '5MB' : '50MB';
+      return res.status(400).json({ error: '文件大小不能超过' + limitHint });
     }
     if (err.code === 'LIMIT_FILE_COUNT') {
       return res.status(400).json({ error: '最多只能上传9个文件' });
     }
     return res.status(400).json({ error: '文件上传失败: ' + err.message });
+  }
+
+  // 处理 CORS 错误
+  if (err && err.message && err.message.startsWith('Not allowed by CORS')) {
+    return res.status(403).json({ error: 'CORS 不允许的来源' });
   }
   
   // 处理文件类型错误

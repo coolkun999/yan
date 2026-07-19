@@ -95,13 +95,17 @@ async function apiRequest(path, options, retries) {
 
 // ===== Auth API =====
 const AuthAPI = {
-  async register(name, email, password) {
+  async register(name, email, password, handle) {
+    const payload = { name: name, email: email, password: password };
+    if (handle) payload.handle = handle;
     const data = await apiRequest('auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name: name, email: email, password: password }),
+      body: JSON.stringify(payload),
     });
-    if (data.user_id) {
-      return { user: data };
+    // 后端返回 { token, user }
+    if (data && data.token && data.user) {
+      setToken(data.token);
+      return { user: data.user, token: data.token };
     }
     return data;
   },
@@ -111,8 +115,10 @@ const AuthAPI = {
       method: 'POST',
       body: JSON.stringify({ email: email, password: password }),
     });
-    if (data.user_id) {
-      return { user: data };
+    // 后端返回 { token, user }
+    if (data && data.token && data.user) {
+      setToken(data.token);
+      return { user: data.user, token: data.token };
     }
     return data;
   },
@@ -724,7 +730,7 @@ function formatPost(p) {
     liked: p.liked || false,
     retweeted: p.retweeted || false,
     bookmarked: p.bookmarked || false,
-    media: p.image ? [{url: p.image.startsWith('http') ? p.image : window.location.origin + p.image}] : (p.media ? (typeof p.media === 'string' ? JSON.parse(p.media) : p.media) : []),
+    media: (p.image && typeof p.image === 'string') ? [{url: p.image.startsWith('http') ? p.image : window.location.origin + p.image}] : (p.media ? (typeof p.media === 'string' ? JSON.parse(p.media) : p.media) : []),
     location: p.location || null,
   };
 }
@@ -756,7 +762,7 @@ function formatUserData(u) {
     handle: u.handle || '@' + name,
     avatar: name.slice(0, 1),
     avatarBg: u.avatar_bg || 'linear-gradient(135deg,#667eea,#764ba2)',
-    avatarUrl: u.avatar ? (u.avatar.startsWith('http') ? u.avatar : window.location.origin + u.avatar) : null,
+    avatarUrl: (u.avatar && typeof u.avatar === 'string') ? (u.avatar.startsWith('http') ? u.avatar : window.location.origin + u.avatar) : null,
     bio: u.bio || '',
     location: u.location || '',
     website: u.website || '',

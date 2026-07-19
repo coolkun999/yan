@@ -290,7 +290,7 @@ router.post('/:id/leave', requireAuth, (req, res) => {
     const listener = get('SELECT id FROM space_listeners WHERE space_id = ? AND user_id = ?', [spaceId, req.userId]);
     if (listener) {
       run('DELETE FROM space_listeners WHERE space_id = ? AND user_id = ?', [spaceId, req.userId]);
-      run('UPDATE spaces SET listeners_count = listeners_count - 1 WHERE id = ?', [spaceId]);
+      run('UPDATE spaces SET listeners_count = MAX(0, listeners_count - 1) WHERE id = ?', [spaceId]);
     }
 
     res.json({ success: true, message: '已离开 Space' });
@@ -328,7 +328,7 @@ router.post('/:id/invite-speaker', requireAuth, (req, res) => {
     const listener = get('SELECT id FROM space_listeners WHERE space_id = ? AND user_id = ?', [spaceId, userId]);
     if (listener) {
       run('DELETE FROM space_listeners WHERE space_id = ? AND user_id = ?', [spaceId, userId]);
-      run('UPDATE spaces SET listeners_count = listeners_count - 1 WHERE id = ?', [spaceId]);
+      run('UPDATE spaces SET listeners_count = MAX(0, listeners_count - 1) WHERE id = ?', [spaceId]);
     }
 
     // 添加为speaker
